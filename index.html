@@ -120,6 +120,7 @@
     }
     .nav-btn {
       appearance: none;
+      text-decoration: none;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.08);
       color: #f8fafc;
@@ -617,6 +618,30 @@
     .slot-select {
       padding: 6px 8px;
     }
+    #btn-mute-sound {
+      padding: 11px 20px;
+      min-height: 46px;
+      font-size: 1rem;
+      font-weight: 800;
+      border-radius: 11px;
+      background: rgba(51, 65, 85, 0.72);
+      border-color: rgba(148, 163, 184, 0.5);
+      color: #f8fafc;
+    }
+    #btn-mute-sound.sound-on {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(52, 211, 153, 0.7);
+      color: #a7f3d0;
+    }
+    #btn-back {
+      padding: 12px 24px;
+      min-height: 46px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      border-radius: 11px;
+      background: rgba(248, 113, 113, 0.22);
+      border-color: rgba(248, 113, 113, 0.6);
+    }
     #player-toast {
       position: absolute;
       top: 10px;
@@ -818,12 +843,13 @@
       color: #fff !important;
     }
     .pad-btn.shoulder {
-      min-width: 84px;
-      height: 46px;
+      min-width: 156px;
+      height: 138px;
       padding: 0 18px;
-      border-radius: 12px;
-      font-size: 0.96rem;
-      background: #1e293b;
+      border-radius: 18px;
+      font-size: 1.22rem;
+      background: linear-gradient(180deg, #273452, #1a243b);
+      border-color: #475569;
     }
     .pad-btn.meta {
       min-width: 78px;
@@ -962,16 +988,16 @@
       transform: translateY(-12px);
     }
     #console-pad.pad-preset-gba .pad-btn.shoulder {
-      min-width: 98px;
-      height: 48px;
+      min-width: 170px;
+      height: 144px;
     }
 
     #console-pad.pad-preset-snes {
       --dpad-size: 174px;
     }
     #console-pad.pad-preset-snes .pad-btn.shoulder {
-      min-width: 96px;
-      height: 46px;
+      min-width: 172px;
+      height: 144px;
     }
     #console-pad.pad-preset-snes .face-diamond {
       width: 184px;
@@ -991,8 +1017,8 @@
       --dpad-size: 164px;
     }
     #console-pad.pad-preset-nds .pad-btn.shoulder {
-      min-width: 90px;
-      height: 44px;
+      min-width: 164px;
+      height: 138px;
     }
     #console-pad.pad-preset-nds .face-diamond {
       width: 174px;
@@ -1012,8 +1038,8 @@
     }
     #console-pad.pad-preset-psx .pad-btn.shoulder {
       min-width: 86px;
-      height: 46px;
-      font-size: 0.98rem;
+      height: 138px;
+      font-size: 1.15rem;
     }
     #console-pad.pad-preset-psx .face-diamond {
       width: 188px;
@@ -1034,7 +1060,7 @@
     }
     #console-pad.pad-preset-n64 .pad-btn.shoulder {
       min-width: 86px;
-      height: 46px;
+      height: 138px;
     }
     #console-pad.pad-preset-n64 .face-n64-ab .pad-btn:first-child {
       transform: translate(-6px, -6px);
@@ -1111,7 +1137,7 @@
       .face-c-grid .pos-n, .face-c-grid .pos-s { left: 37px; }
       .face-c-grid .pos-w, .face-c-grid .pos-e { top: 37px; }
       .face-n64-ab .pad-btn { width: 52px; height: 52px; }
-      .pad-btn.shoulder { min-width: 64px !important; height: 40px !important; }
+      .pad-btn.shoulder { min-width: 72px !important; height: 84px !important; }
       .pad-btn.meta { min-width: 62px !important; height: 32px !important; }
     }
 
@@ -1143,6 +1169,9 @@
       }
       #console-pad .pad-main {
         margin-top: auto;
+      }
+      #console-pad .pad-btn.shoulder {
+        height: clamp(102px, 20dvh, 144px);
       }
       #console-pad .pad-btn:active,
       #console-pad .pad-btn.active {
@@ -1233,6 +1262,7 @@
         <button id="btn-choose-rom-dir" class="nav-btn" type="button">Dossier ROM</button>
         <input id="rom-dir-input" type="file" webkitdirectory directory multiple />
         <button id="btn-refresh-roms" class="nav-btn" type="button" title="Actualiser le dossier">↻</button>
+        <a id="btn-roms-download" class="nav-btn" href="https://www.romspedia.com/roms" target="_blank" rel="noopener noreferrer">ROMS DOWNLOAD</a>
         <select id="fallback-core-select" class="core-select" aria-label="Console par défaut"></select>
       </div>
     </header>
@@ -1290,6 +1320,7 @@
         <button id="btn-save-state" class="mini-btn" type="button" disabled>💾 Sauver</button>
         <button id="btn-load-state" class="mini-btn" type="button" disabled>↩ Charger</button>
         <button id="btn-toggle-pad" class="mini-btn" type="button">Manette</button>
+        <button id="btn-mute-sound" class="mini-btn" type="button" aria-pressed="true">🔇 Son coupé</button>
         <button id="btn-back" class="mini-btn" type="button">Retour</button>
       </div>
     </div>
@@ -1311,6 +1342,42 @@
   </div>
 
   <script>
+    // Contrôle audio natif (muet par défaut à chaque lancement / refresh, sans barre de volume)
+    let isSoundMuted = true;
+    const trackedAudioContexts = new Set();
+    const realDestToMasterGain = new WeakMap();
+
+    (function hookAudioContexts() {
+      const NativeAC = window.AudioContext || window.webkitAudioContext;
+      if (!NativeAC) return;
+      try {
+        const origConnect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function (dest) {
+          if (dest && realDestToMasterGain.has(dest)) {
+            const args = Array.prototype.slice.call(arguments);
+            args[0] = realDestToMasterGain.get(dest);
+            return origConnect.apply(this, args);
+          }
+          return origConnect.apply(this, arguments);
+        };
+
+        class TrackedAudioContext extends NativeAC {
+          constructor() {
+            super(...arguments);
+            const realDest = this.destination;
+            const masterGain = this.createGain();
+            masterGain.gain.value = isSoundMuted ? 0 : 1;
+            origConnect.call(masterGain, realDest);
+            realDestToMasterGain.set(realDest, masterGain);
+            this.__retroMasterGain = masterGain;
+            trackedAudioContexts.add(this);
+          }
+        }
+        if (window.AudioContext) window.AudioContext = TrackedAudioContext;
+        if (window.webkitAudioContext) window.webkitAudioContext = TrackedAudioContext;
+      } catch (_) {}
+    })();
+
     // Empêche le zoom (double-tap, pincement) et le pull-to-refresh Safari en jeu,
     // tout en laissant dézoomer si un zoom accidentel était déjà actif.
     (function setupTouchZoomGuards() {
@@ -2250,21 +2317,79 @@
       showPlayerToast(autoSaveEnabled ? "Sauvegarde automatique activée (60 s)" : "Sauvegarde automatique désactivée", 2000);
     });
 
+    let autoPausedBySwitch = false;
+
+    function resumeTrackedAudio() {
+      const extra = [];
+      if (window.EJS_emulator && window.EJS_emulator.Module && window.EJS_emulator.Module.audioContext) {
+        extra.push(window.EJS_emulator.Module.audioContext);
+      }
+      if (typeof chip8AudioCtx !== "undefined" && chip8AudioCtx) {
+        extra.push(chip8AudioCtx);
+      }
+      extra.forEach((c) => trackedAudioContexts.add(c));
+      trackedAudioContexts.forEach((ctx) => {
+        if (!ctx || typeof ctx.resume !== "function") return;
+        if (ctx.state === "suspended" || ctx.state === "interrupted") {
+          try { ctx.resume().catch(() => {}); } catch (_) {}
+        }
+      });
+    }
+
+    function resumeEmulatorAfterSwitch() {
+      if (!document.body.classList.contains("playing")) return;
+      resumeTrackedAudio();
+      const emu = window.EJS_emulator;
+      if (emu) {
+        if (autoPausedBySwitch && typeof emu.pause === "function") {
+          try { emu.pause(false); } catch (_) {}
+        }
+        if (emu.Module && typeof emu.Module.resumeMainLoop === "function") {
+          try { emu.Module.resumeMainLoop(); } catch (_) {}
+        }
+      }
+      autoPausedBySwitch = false;
+      window.dispatchEvent(new Event("resize"));
+    }
+
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         releaseAllPadInputs();
-        if (autoSaveEnabled && emulatorReady && document.body.classList.contains("playing")) {
-          performSave(0, true);
+        if (document.body.classList.contains("playing") && window.EJS_emulator) {
+          if (typeof window.EJS_emulator.pause === "function" && !window.EJS_emulator.paused) {
+            try {
+              window.EJS_emulator.pause(true);
+              autoPausedBySwitch = true;
+            } catch (_) {}
+          }
         }
+      } else {
+        resumeEmulatorAfterSwitch();
+        setTimeout(resumeEmulatorAfterSwitch, 180);
+      }
+    });
+
+    window.addEventListener("pageshow", () => {
+      if (!document.hidden) {
+        resumeEmulatorAfterSwitch();
+        setTimeout(resumeEmulatorAfterSwitch, 180);
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      if (!document.hidden) {
+        resumeEmulatorAfterSwitch();
       }
     });
 
     window.addEventListener("pagehide", () => {
       releaseAllPadInputs();
-      if (autoSaveEnabled && emulatorReady && document.body.classList.contains("playing")) {
-        performSave(0, true);
-      }
     });
+
+    // Sur iOS Safari, certains AudioContext attendent le 1er geste tactile après retour sur l'onglet
+    document.getElementById("player-shell").addEventListener("pointerdown", () => {
+      resumeTrackedAudio();
+    }, { capture: true, passive: true });
 
     saveStateBtn.addEventListener("click", () => {
       const slot = parseInt(saveSlotSelect.value, 10);
@@ -2276,7 +2401,45 @@
       performLoad(Number.isNaN(slot) ? 1 : slot);
     });
 
+    const muteSoundBtn = document.getElementById("btn-mute-sound");
+
+    function applyMuteState() {
+      const targetGain = isSoundMuted ? 0 : 1;
+      trackedAudioContexts.forEach((ctx) => {
+        if (!ctx) return;
+        const mg = ctx.__retroMasterGain;
+        if (mg && mg.gain) {
+          try {
+            mg.gain.setValueAtTime(targetGain, ctx.currentTime);
+          } catch (_) {
+            mg.gain.value = targetGain;
+          }
+        }
+      });
+      document.querySelectorAll("audio, video").forEach((el) => {
+        el.muted = isSoundMuted;
+      });
+      if (muteSoundBtn) {
+        muteSoundBtn.classList.toggle("sound-on", !isSoundMuted);
+        muteSoundBtn.setAttribute("aria-pressed", isSoundMuted ? "true" : "false");
+        muteSoundBtn.textContent = isSoundMuted ? "🔇 Son coupé" : "🔊 Son actif";
+      }
+    }
+    applyMuteState();
+
+    if (muteSoundBtn) {
+      muteSoundBtn.addEventListener("click", () => {
+        isSoundMuted = !isSoundMuted;
+        applyMuteState();
+        if (!isSoundMuted) {
+          resumeTrackedAudio();
+        }
+      });
+    }
+
     function enterPlayingMode() {
+      isSoundMuted = true;
+      applyMuteState();
       document.documentElement.classList.add("playing");
       document.body.classList.add("playing");
     }
@@ -2322,10 +2485,12 @@
       window.EJS_language = "fr";
       window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
       window.EJS_startOnLoaded = true;
+      window.EJS_volume = 1;
       window.EJS_defaultOptions = { "save-state-location": "browser" };
       window.EJS_ready = async function() {
         emulatorReady = true;
         setSaveButtonsEnabled(true);
+        applyMuteState();
         try {
           const autoRec = await idbGet("save_meta", currentGameInfo.key + "__slot0");
           const s1Rec = await idbGet("save_meta", currentGameInfo.key + "__slot1");
