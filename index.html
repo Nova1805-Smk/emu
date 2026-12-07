@@ -10,12 +10,12 @@
   <title>RetroPad — Émulateur multiconsoles iPad</title>
   <style>
     :root {
-      --bg: #07090f;
-      --panel: #111524;
-      --panel-2: #181e32;
-      --border: rgba(255, 255, 255, 0.1);
+      --bg: #0b1024;
+      --panel: #141b36;
+      --panel-2: #1c264a;
+      --border: rgba(255, 255, 255, 0.13);
       --text: #f8fafc;
-      --muted: #94a3b8;
+      --muted: #a5b4d4;
       --accent: #3b82f6;
       --accent-2: #22d3ee;
       --danger: #f87171;
@@ -29,7 +29,13 @@
     html, body {
       margin: 0; padding: 0;
       min-height: 100%;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 55% at 15% 0%, rgba(59, 130, 246, 0.32), transparent 65%),
+        radial-gradient(ellipse 70% 50% at 88% 8%, rgba(168, 85, 247, 0.28), transparent 62%),
+        radial-gradient(ellipse 65% 55% at 75% 88%, rgba(34, 211, 238, 0.18), transparent 65%),
+        linear-gradient(160deg, #0c132c 0%, #101633 48%, #090d1f 100%);
+      background-attachment: fixed;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       touch-action: manipulation;
@@ -41,6 +47,7 @@
       height: 100dvh;
       overflow: hidden;
       background: #000;
+      background-image: none;
       overscroll-behavior: none;
       touch-action: none;
       -webkit-user-select: none;
@@ -52,6 +59,9 @@
     .wrap {
       min-height: 100dvh;
       padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 26px 26px;
     }
 
     /* Topbar Netflix / YouTube */
@@ -64,10 +74,10 @@
       align-items: center;
       gap: 10px;
       padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
-      background: rgba(7, 9, 15, 0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(12, 18, 42, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
     .brand {
       display: flex;
@@ -170,8 +180,11 @@
       display: flex;
       align-items: flex-end;
       overflow: hidden;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      background: radial-gradient(circle at 70% 25%, rgba(59, 130, 246, 0.25), #07090f 65%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      background:
+        radial-gradient(ellipse 75% 95% at 76% 24%, rgba(56, 189, 248, 0.34), transparent 64%),
+        radial-gradient(ellipse 65% 80% at 20% 15%, rgba(139, 92, 246, 0.28), transparent 68%),
+        linear-gradient(135deg, rgba(16, 24, 56, 0.88), rgba(11, 16, 36, 0.72));
     }
     .hero-bg-img {
       position: absolute;
@@ -180,18 +193,18 @@
       height: 100%;
       object-fit: cover;
       opacity: 0;
-      filter: blur(4px) saturate(1.15);
+      filter: blur(4px) saturate(1.22);
       transform: scale(1.06);
       transition: opacity 0.45s ease;
       pointer-events: none;
     }
-    .hero-bg-img.loaded { opacity: 0.48; }
+    .hero-bg-img.loaded { opacity: 0.56; }
     .hero-scrim {
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(90deg, #07090f 10%, rgba(7, 9, 15, 0.72) 52%, rgba(7, 9, 15, 0.35) 100%),
-        linear-gradient(180deg, rgba(7, 9, 15, 0.25) 0%, rgba(7, 9, 15, 0.88) 85%, #07090f 100%);
+        linear-gradient(90deg, rgba(11, 16, 36, 0.92) 8%, rgba(13, 19, 44, 0.62) 52%, rgba(13, 19, 44, 0.22) 100%),
+        linear-gradient(180deg, rgba(12, 18, 42, 0.14) 0%, rgba(11, 16, 36, 0.65) 82%, rgba(11, 16, 36, 0.96) 100%);
       pointer-events: none;
     }
     .hero-content {
@@ -350,8 +363,11 @@
       flex-shrink: 0;
       scroll-snap-align: start;
       border-radius: 14px;
-      background: #121726;
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(20, 28, 56, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -644,10 +660,11 @@
 
     /* Manette tactile iPad par console */
     #console-pad {
+      --dpad-size: clamp(148px, 21vw, 178px);
       display: none;
       width: 100%;
       flex-shrink: 0;
-      padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+      padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
       background: linear-gradient(180deg, rgba(11, 16, 32, 0.96), rgba(6, 9, 20, 0.99));
       border-top: 1px solid #1e293b;
       user-select: none;
@@ -660,40 +677,41 @@
     #console-pad.visible {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .pad-shoulders {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .pad-shoulder-group {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .pad-main {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      min-height: 148px;
+      gap: 14px;
+      min-height: 176px;
     }
     .pad-left-col {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
     .dpad-area {
       position: relative;
-      width: 132px;
-      height: 132px;
+      width: var(--dpad-size);
+      height: var(--dpad-size);
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid #334155;
       touch-action: none;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
     }
     .dpad-arm {
       position: absolute;
@@ -702,21 +720,21 @@
       justify-content: center;
       background: #1e293b;
       color: #cbd5e1;
-      font-weight: 700;
-      font-size: 0.9rem;
+      font-weight: 800;
+      font-size: 1.05rem;
       pointer-events: none;
-      border: 1px solid #334155;
+      border: 1px solid #3b4b75;
     }
-    .dpad-arm.up    { top: 8px;    left: 44px; width: 44px; height: 42px; border-radius: 10px 10px 4px 4px; }
-    .dpad-arm.down  { bottom: 8px; left: 44px; width: 44px; height: 42px; border-radius: 4px 4px 10px 10px; }
-    .dpad-arm.left  { left: 8px;   top: 44px;  width: 42px; height: 44px; border-radius: 10px 4px 4px 10px; }
-    .dpad-arm.right { right: 8px;  top: 44px;  width: 42px; height: 44px; border-radius: 4px 10px 10px 4px; }
+    .dpad-arm.up    { top: 5%;    left: 33.5%; width: 33%; height: 32%; border-radius: 12px 12px 4px 4px; }
+    .dpad-arm.down  { bottom: 5%; left: 33.5%; width: 33%; height: 32%; border-radius: 4px 4px 12px 12px; }
+    .dpad-arm.left  { left: 5%;   top: 33.5%;  width: 32%; height: 33%; border-radius: 12px 4px 4px 12px; }
+    .dpad-arm.right { right: 5%;  top: 33.5%;  width: 32%; height: 33%; border-radius: 4px 12px 12px 4px; }
     .dpad-center {
       position: absolute;
-      left: 44px;
-      top: 44px;
-      width: 44px;
-      height: 44px;
+      left: 33.5%;
+      top: 33.5%;
+      width: 33%;
+      height: 33%;
       background: #1e293b;
       pointer-events: none;
       border-radius: 6px;
@@ -735,11 +753,11 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 24px;
-      height: 24px;
-      margin: -12px 0 0 -12px;
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
       border-radius: 50%;
-      background: rgba(96, 165, 250, 0.85);
+      background: rgba(96, 165, 250, 0.88);
       border: 2px solid #eff6ff;
       pointer-events: none;
       opacity: 0;
@@ -755,8 +773,8 @@
       background: #16213e;
       color: #93c5fd;
       border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.72rem;
+      padding: 6px 13px;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
@@ -766,13 +784,13 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 10px;
       align-self: flex-end;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
     }
     .pad-meta-row {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
     }
@@ -781,16 +799,15 @@
       border: 1px solid #3b4b75;
       background: #1a2444;
       color: #f8fafc;
-      font-weight: 750;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       touch-action: none;
       cursor: pointer;
       -webkit-appearance: none;
-      appearance: none;
       -webkit-touch-callout: none;
-      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
       transition: transform 0.05s ease, background 0.08s ease;
     }
     .pad-btn.active {
@@ -801,20 +818,20 @@
       color: #fff !important;
     }
     .pad-btn.shoulder {
-      min-width: 58px;
-      height: 36px;
-      padding: 0 14px;
-      border-radius: 10px;
-      font-size: 0.85rem;
+      min-width: 84px;
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      font-size: 0.96rem;
       background: #1e293b;
     }
     .pad-btn.meta {
-      min-width: 64px;
-      height: 30px;
-      padding: 0 10px;
+      min-width: 78px;
+      height: 38px;
+      padding: 0 14px;
       border-radius: 999px;
-      font-size: 0.72rem;
-      letter-spacing: 0.03em;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
       background: #172038;
       color: #cbd5e1;
     }
@@ -822,79 +839,281 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-width: 140px;
+      min-width: 170px;
     }
+
+    /* Disposition 2 boutons agrandis */
     .face-pair {
       display: flex;
-      gap: 14px;
+      gap: 18px;
       align-items: center;
     }
     .face-pair .pad-btn {
-      width: 58px;
-      height: 58px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      font-size: 1.05rem;
+      font-size: 1.25rem;
     }
+
+    /* Disposition losange 4 boutons agrandis (SNES, NDS, PSX) */
     .face-diamond {
       position: relative;
-      width: 140px;
-      height: 140px;
+      width: 178px;
+      height: 178px;
     }
     .face-diamond .pad-btn {
       position: absolute;
-      width: 48px;
-      height: 48px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
-      font-size: 1rem;
+      font-size: 1.15rem;
     }
-    .face-diamond .pos-n { top: 2px;    left: 46px; }
-    .face-diamond .pos-s { bottom: 2px; left: 46px; }
-    .face-diamond .pos-w { left: 2px;   top: 46px; }
-    .face-diamond .pos-e { right: 2px;  top: 46px; }
+    .face-diamond .pos-n { top: 2px;    left: 58px; }
+    .face-diamond .pos-s { bottom: 2px; left: 58px; }
+    .face-diamond .pos-w { left: 2px;   top: 58px; }
+    .face-diamond .pos-e { right: 2px;  top: 58px; }
 
+    /* Disposition 6 boutons Sega / Arcade agrandis */
     .face-sega6 {
       display: grid;
-      grid-template-columns: repeat(3, 46px);
-      gap: 8px;
+      grid-template-columns: repeat(3, 60px);
+      gap: 12px;
     }
     .face-sega6 .pad-btn {
-      width: 46px;
-      height: 46px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
-      font-size: 0.92rem;
+      font-size: 1.05rem;
     }
+
+    /* Disposition Nintendo 64 personnalisee */
     .face-n64 {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
     }
     .face-n64-ab {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .face-n64-ab .pad-btn {
-      width: 48px;
-      height: 48px;
+      width: 66px;
+      height: 66px;
       border-radius: 50%;
-      font-size: 0.95rem;
+      font-size: 1.18rem;
     }
     .face-c-grid {
       position: relative;
-      width: 108px;
-      height: 108px;
+      width: 142px;
+      height: 142px;
     }
     .face-c-grid .pad-btn {
       position: absolute;
-      width: 34px;
-      height: 34px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      font-size: 0.72rem;
+      font-size: 0.84rem;
     }
-    .face-c-grid .pos-n { top: 0;    left: 37px; }
-    .face-c-grid .pos-s { bottom: 0; left: 37px; }
-    .face-c-grid .pos-w { left: 0;   top: 37px; }
-    .face-c-grid .pos-e { right: 0;  top: 37px; }
+    .face-c-grid .pos-n { top: 0;    left: 47px; }
+    .face-c-grid .pos-s { bottom: 0; left: 47px; }
+    .face-c-grid .pos-w { left: 0;   top: 47px; }
+    .face-c-grid .pos-e { right: 0;  top: 47px; }
+
+    /* Personnalisation taille & emplacement par console */
+    #console-pad.pad-preset-nes {
+      --dpad-size: 168px;
+    }
+    #console-pad.pad-preset-nes .face-pair .pad-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      font-size: 1.3rem;
+    }
+    #console-pad.pad-preset-nes .face-pair .pad-btn:first-child { transform: translateY(6px); }
+    #console-pad.pad-preset-nes .face-pair .pad-btn:last-child { transform: translateY(-6px); }
+
+    #console-pad.pad-preset-gb {
+      --dpad-size: 168px;
+    }
+    #console-pad.pad-preset-gb .face-pair,
+    #console-pad.pad-preset-gba .face-pair,
+    #console-pad.pad-preset-sega2 .face-pair,
+    #console-pad.pad-preset-pce .face-pair {
+      gap: 20px;
+      padding: 8px 0;
+    }
+    #console-pad.pad-preset-gb .face-pair .pad-btn,
+    #console-pad.pad-preset-gba .face-pair .pad-btn {
+      width: 74px;
+      height: 74px;
+      font-size: 1.28rem;
+    }
+    #console-pad.pad-preset-gb .face-pair .pad-btn:first-child,
+    #console-pad.pad-preset-gba .face-pair .pad-btn:first-child,
+    #console-pad.pad-preset-sega2 .face-pair .pad-btn:first-child,
+    #console-pad.pad-preset-pce .face-pair .pad-btn:first-child {
+      transform: translateY(12px);
+    }
+    #console-pad.pad-preset-gb .face-pair .pad-btn:last-child,
+    #console-pad.pad-preset-gba .face-pair .pad-btn:last-child,
+    #console-pad.pad-preset-sega2 .face-pair .pad-btn:last-child,
+    #console-pad.pad-preset-pce .face-pair .pad-btn:last-child {
+      transform: translateY(-12px);
+    }
+    #console-pad.pad-preset-gba .pad-btn.shoulder {
+      min-width: 98px;
+      height: 48px;
+    }
+
+    #console-pad.pad-preset-snes {
+      --dpad-size: 174px;
+    }
+    #console-pad.pad-preset-snes .pad-btn.shoulder {
+      min-width: 96px;
+      height: 46px;
+    }
+    #console-pad.pad-preset-snes .face-diamond {
+      width: 184px;
+      height: 184px;
+    }
+    #console-pad.pad-preset-snes .face-diamond .pad-btn {
+      width: 64px;
+      height: 64px;
+      font-size: 1.18rem;
+    }
+    #console-pad.pad-preset-snes .face-diamond .pos-n { left: 60px; }
+    #console-pad.pad-preset-snes .face-diamond .pos-s { left: 60px; }
+    #console-pad.pad-preset-snes .face-diamond .pos-w { top: 60px; }
+    #console-pad.pad-preset-snes .face-diamond .pos-e { top: 60px; }
+
+    #console-pad.pad-preset-nds {
+      --dpad-size: 164px;
+    }
+    #console-pad.pad-preset-nds .pad-btn.shoulder {
+      min-width: 90px;
+      height: 44px;
+    }
+    #console-pad.pad-preset-nds .face-diamond {
+      width: 174px;
+      height: 174px;
+    }
+    #console-pad.pad-preset-nds .face-diamond .pad-btn {
+      width: 60px;
+      height: 60px;
+    }
+    #console-pad.pad-preset-nds .face-diamond .pos-n { left: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-s { left: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-w { top: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-e { top: 57px; }
+
+    #console-pad.pad-preset-psx {
+      --dpad-size: 176px;
+    }
+    #console-pad.pad-preset-psx .pad-btn.shoulder {
+      min-width: 86px;
+      height: 46px;
+      font-size: 0.98rem;
+    }
+    #console-pad.pad-preset-psx .face-diamond {
+      width: 188px;
+      height: 188px;
+    }
+    #console-pad.pad-preset-psx .face-diamond .pad-btn {
+      width: 65px;
+      height: 65px;
+      font-size: 1.24rem;
+    }
+    #console-pad.pad-preset-psx .face-diamond .pos-n { left: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-s { left: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-w { top: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-e { top: 61px; }
+
+    #console-pad.pad-preset-n64 {
+      --dpad-size: 172px;
+    }
+    #console-pad.pad-preset-n64 .pad-btn.shoulder {
+      min-width: 86px;
+      height: 46px;
+    }
+    #console-pad.pad-preset-n64 .face-n64-ab .pad-btn:first-child {
+      transform: translate(-6px, -6px);
+    }
+    #console-pad.pad-preset-n64 .face-n64-ab .pad-btn:last-child {
+      transform: translate(6px, 4px);
+    }
+    #console-pad.pad-preset-n64 .pad-btn.meta {
+      min-width: 84px;
+      height: 44px;
+      font-size: 0.86rem;
+    }
+
+    #console-pad.pad-preset-sega6,
+    #console-pad.pad-preset-segaSaturn {
+      --dpad-size: 172px;
+    }
+    #console-pad.pad-preset-sega6 .face-sega6,
+    #console-pad.pad-preset-segaSaturn .face-sega6 {
+      grid-template-columns: repeat(3, 62px);
+      gap: 12px;
+    }
+    #console-pad.pad-preset-sega6 .face-sega6 .pad-btn:nth-child(-n+3),
+    #console-pad.pad-preset-segaSaturn .face-sega6 .pad-btn:nth-child(-n+3) {
+      width: 54px;
+      height: 54px;
+      justify-self: center;
+      font-size: 0.96rem;
+    }
+    #console-pad.pad-preset-sega6 .face-sega6 .pad-btn:nth-child(n+4),
+    #console-pad.pad-preset-segaSaturn .face-sega6 .pad-btn:nth-child(n+4) {
+      width: 64px;
+      height: 64px;
+      font-size: 1.12rem;
+    }
+    #console-pad.pad-preset-sega6 .face-sega6 .pad-btn:nth-child(2),
+    #console-pad.pad-preset-sega6 .face-sega6 .pad-btn:nth-child(5),
+    #console-pad.pad-preset-segaSaturn .face-sega6 .pad-btn:nth-child(2),
+    #console-pad.pad-preset-segaSaturn .face-sega6 .pad-btn:nth-child(5) {
+      transform: translateY(-7px);
+    }
+
+    #console-pad.pad-preset-arcade {
+      --dpad-size: 174px;
+    }
+    #console-pad.pad-preset-arcade .face-sega6 {
+      grid-template-columns: repeat(3, 64px);
+      gap: 12px;
+    }
+    #console-pad.pad-preset-arcade .face-sega6 .pad-btn {
+      width: 64px;
+      height: 64px;
+      font-size: 1rem;
+    }
+
+    #console-pad.pad-preset-atari1 .face-pair .pad-btn {
+      width: 92px;
+      height: 92px;
+      font-size: 1.15rem;
+    }
+
+    @media (max-width: 560px) {
+      #console-pad { --dpad-size: 136px !important; padding: 10px 10px calc(12px + env(safe-area-inset-bottom)); }
+      .pad-right-col { min-width: 140px; }
+      .face-diamond { width: 148px !important; height: 148px !important; }
+      .face-diamond .pad-btn { width: 50px !important; height: 50px !important; font-size: 1rem !important; }
+      .face-diamond .pos-n, .face-diamond .pos-s { left: 49px !important; }
+      .face-diamond .pos-w, .face-diamond .pos-e { top: 49px !important; }
+      .face-pair .pad-btn { width: 60px !important; height: 60px !important; }
+      .face-sega6 { grid-template-columns: repeat(3, 48px) !important; gap: 8px !important; }
+      .face-sega6 .pad-btn { width: 48px !important; height: 48px !important; }
+      .face-c-grid { width: 112px; height: 112px; }
+      .face-c-grid .pad-btn { width: 38px; height: 38px; font-size: 0.72rem; }
+      .face-c-grid .pos-n, .face-c-grid .pos-s { left: 37px; }
+      .face-c-grid .pos-w, .face-c-grid .pos-e { top: 37px; }
+      .face-n64-ab .pad-btn { width: 52px; height: 52px; }
+      .pad-btn.shoulder { min-width: 64px !important; height: 40px !important; }
+      .pad-btn.meta { min-width: 62px !important; height: 32px !important; }
+    }
 
     .pad-btn.clr-red    { background: #991b1b; border-color: #f87171; }
     .pad-btn.clr-blue   { background: #1e40af; border-color: #60a5fa; }
@@ -1015,7 +1234,6 @@
         <input id="rom-dir-input" type="file" webkitdirectory directory multiple />
         <button id="btn-refresh-roms" class="nav-btn" type="button" title="Actualiser le dossier">↻</button>
         <select id="fallback-core-select" class="core-select" aria-label="Console par défaut"></select>
-        <button id="btn-chip8-demo" class="nav-btn" type="button">Démo</button>
       </div>
     </header>
 
@@ -1540,8 +1758,11 @@
 
     function buildConsolePad(core) {
       releaseAllPadInputs();
-      const preset = PAD_PRESETS[CORE_TO_PRESET[core] || "snes"] || PAD_PRESETS.snes;
+      const presetKey = CORE_TO_PRESET[core] || "snes";
+      const preset = PAD_PRESETS[presetKey] || PAD_PRESETS.snes;
       padStickMode = Boolean(preset.defaultStick);
+      padEl.className = padVisible ? "visible" : "";
+      padEl.classList.add("pad-preset-" + presetKey, "pad-core-" + core);
       padEl.innerHTML = "";
 
       if (preset.shoulders && preset.shoulders.length > 0) {
@@ -2625,10 +2846,6 @@
       }
     });
 
-    document.getElementById("btn-chip8-demo").addEventListener("click", () => {
-      launchChip8(createChip8DemoRom(), "Raquette Demo");
-    });
-
     document.getElementById("btn-back").addEventListener("click", async () => {
       if (autoSaveEnabled && emulatorReady) {
         await performSave(0, true);
@@ -2817,7 +3034,10 @@
         if (!rom) {
           heroBgImgEl.classList.remove("loaded");
           heroBgImgEl.removeAttribute("src");
-          heroStageEl.style.background = "radial-gradient(circle at 75% 25%, rgba(59, 130, 246, 0.25), #07090f 68%)";
+          heroStageEl.style.background =
+            "radial-gradient(ellipse 75% 95% at 76% 24%, rgba(56, 189, 248, 0.34), transparent 64%), " +
+            "radial-gradient(ellipse 65% 80% at 20% 15%, rgba(139, 92, 246, 0.28), transparent 68%), " +
+            "linear-gradient(135deg, rgba(16, 24, 56, 0.88), rgba(11, 16, 36, 0.72))";
           heroDiscEl.style.display = "none";
           heroTitleEl.textContent = "Aucun jeu";
 
@@ -2843,7 +3063,10 @@
         const theme = getTheme(core, rom.name);
         const titleText = getDisplayTitle(rom.name);
 
-        heroStageEl.style.background = "radial-gradient(circle at 72% 25%, " + theme.accent + "38, #07090f 70%)";
+        heroStageEl.style.background =
+          "radial-gradient(ellipse 75% 95% at 74% 25%, " + theme.accent + "55, transparent 66%), " +
+          "radial-gradient(ellipse 60% 80% at 18% 18%, rgba(139, 92, 246, 0.28), transparent 68%), " +
+          "linear-gradient(135deg, rgba(16, 24, 56, 0.88), rgba(11, 16, 36, 0.72))";
         const arts = getArtworkCandidates(rom.name, core, true);
         attachCandidateImg(heroBgImgEl, arts.bg);
 
