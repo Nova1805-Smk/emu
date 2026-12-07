@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RetroPad" />
+  <link rel="manifest" href="manifest.json" />
+  <title>RetroPad — Émulateur multiconsoles iPad</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b33;
+      --panel-2: #1a2444;
+      --border: #2a3868;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #5b8cff;
+      --accent-2: #22d3ee;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html {
+      touch-action: manipulation;
+      -ms-touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
+    html, body {
+      margin: 0; padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #172247 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      touch-action: manipulation;
+    }
+    html.playing, body.playing {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
+    .badge.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.4); }
+
+    .card {
+      background: rgba(19, 27, 51, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      color: #dbeafe;
+    }
+    .console-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .console-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .console-btn:active { transform: scale(0.98); }
+    .console-btn.active {
+      border-color: var(--accent-2);
+      background: linear-gradient(135deg, rgba(91, 140, 255, 0.28), rgba(34, 211, 238, 0.18));
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+    .console-btn .name { display: block; font-weight: 650; font-size: 0.9rem; }
+    .console-btn .exts { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), #3b82f6);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.teal {
+      background: linear-gradient(135deg, #0891b2, #0d9488);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn:active { transform: scale(0.98); }
+    input[type="file"] { display: none; }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      background: rgba(11, 16, 32, 0.45);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.drag {
+      border-color: var(--accent-2);
+      background: rgba(34, 211, 238, 0.1);
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      margin: 10px 0 0;
+    }
+    .rom-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .rom-search {
+      flex: 1 1 200px;
+      min-width: 0;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.75);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .rom-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      border-color: var(--accent-2);
+      color: #fff;
+      background: rgba(34, 211, 238, 0.2);
+    }
+    .rom-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .rom-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+    .rom-item small { color: var(--muted); display: block; }
+    .saves-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .saves-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .save-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .save-row small { color: var(--muted); display: block; }
+    .mini-danger {
+      appearance: none;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(248, 113, 113, 0.14);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #status-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    /* Zone de jeu plein ecran */
+    #player-shell {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 9999;
+      flex-direction: column;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body.playing #player-shell { display: flex; }
+    body.playing .wrap { display: none; }
+
+    .player-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+      background: rgba(11, 16, 32, 0.92);
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.85rem;
+      touch-action: manipulation;
+    }
+    .player-bar .title {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .player-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-btn, .slot-select {
+      appearance: none;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .slot-select {
+      padding: 6px 8px;
+    }
+    #player-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid #38bdf8;
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    #player-toast.show { opacity: 1; }
+    #emu-mount {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #game {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Manette tactile iPad par console */
+    #console-pad {
+      display: none;
+      width: 100%;
+      flex-shrink: 0;
+      padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(11, 16, 32, 0.96), rgba(6, 9, 20, 0.99));
+      border-top: 1px solid #1e293b;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+      z-index: 50;
+      pointer-events: auto;
+    }
+    #console-pad.visible {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pad-shoulders {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pad-shoulder-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pad-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 148px;
+    }
+    .pad-left-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .dpad-area {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      touch-action: none;
+    }
+    .dpad-arm {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 0.9rem;
+      pointer-events: none;
+      border: 1px solid #334155;
+    }
+    .dpad-arm.up    { top: 8px;    left: 44px; width: 44px; height: 42px; border-radius: 10px 10px 4px 4px; }
+    .dpad-arm.down  { bottom: 8px; left: 44px; width: 44px; height: 42px; border-radius: 4px 4px 10px 10px; }
+    .dpad-arm.left  { left: 8px;   top: 44px;  width: 42px; height: 44px; border-radius: 10px 4px 4px 10px; }
+    .dpad-arm.right { right: 8px;  top: 44px;  width: 42px; height: 44px; border-radius: 4px 10px 10px 4px; }
+    .dpad-center {
+      position: absolute;
+      left: 44px;
+      top: 44px;
+      width: 44px;
+      height: 44px;
+      background: #1e293b;
+      pointer-events: none;
+      border-radius: 6px;
+    }
+    .dpad-area.stick-mode .dpad-center {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8);
+      border: 2px solid #93c5fd;
+    }
+    .dpad-arm.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .dpad-puck {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      margin: -12px 0 0 -12px;
+      border-radius: 50%;
+      background: rgba(96, 165, 250, 0.85);
+      border: 2px solid #eff6ff;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(0px, 0px);
+      transition: opacity 0.08s ease;
+    }
+    .dpad-area.sliding .dpad-puck {
+      opacity: 1;
+    }
+    .stick-switch {
+      appearance: none;
+      border: 1px solid #334155;
+      background: #16213e;
+      color: #93c5fd;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pad-center-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      align-self: flex-end;
+      padding-bottom: 4px;
+    }
+    .pad-meta-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .pad-btn {
+      appearance: none;
+      border: 1px solid #3b4b75;
+      background: #1a2444;
+      color: #f8fafc;
+      font-weight: 750;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      -webkit-touch-callout: none;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      transition: transform 0.05s ease, background 0.08s ease;
+    }
+    .pad-btn.active {
+      transform: translateY(2px) scale(0.96);
+      box-shadow: none;
+      background: #2563eb !important;
+      border-color: #93c5fd !important;
+      color: #fff !important;
+    }
+    .pad-btn.shoulder {
+      min-width: 58px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      background: #1e293b;
+    }
+    .pad-btn.meta {
+      min-width: 64px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      background: #172038;
+      color: #cbd5e1;
+    }
+    .pad-right-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 140px;
+    }
+    .face-pair {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .face-pair .pad-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      font-size: 1.05rem;
+    }
+    .face-diamond {
+      position: relative;
+      width: 140px;
+      height: 140px;
+    }
+    .face-diamond .pad-btn {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 1rem;
+    }
+    .face-diamond .pos-n { top: 2px;    left: 46px; }
+    .face-diamond .pos-s { bottom: 2px; left: 46px; }
+    .face-diamond .pos-w { left: 2px;   top: 46px; }
+    .face-diamond .pos-e { right: 2px;  top: 46px; }
+
+    .face-sega6 {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 8px;
+    }
+    .face-sega6 .pad-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      font-size: 0.92rem;
+    }
+    .face-n64 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .face-n64-ab {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .face-n64-ab .pad-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 0.95rem;
+    }
+    .face-c-grid {
+      position: relative;
+      width: 108px;
+      height: 108px;
+    }
+    .face-c-grid .pad-btn {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 0.72rem;
+    }
+    .face-c-grid .pos-n { top: 0;    left: 37px; }
+    .face-c-grid .pos-s { bottom: 0; left: 37px; }
+    .face-c-grid .pos-w { left: 0;   top: 37px; }
+    .face-c-grid .pos-e { right: 0;  top: 37px; }
+
+    .pad-btn.clr-red    { background: #991b1b; border-color: #f87171; }
+    .pad-btn.clr-blue   { background: #1e40af; border-color: #60a5fa; }
+    .pad-btn.clr-green  { background: #166534; border-color: #4ade80; }
+    .pad-btn.clr-yellow { background: #854d0e; border-color: #facc15; color: #fef08a; }
+    .pad-btn.clr-pink   { background: #831843; border-color: #f472b6; }
+    .pad-btn.clr-purple { background: #4c1d95; border-color: #a78bfa; }
+
+    @media (orientation: landscape) and (min-width: 700px) {
+      #emu-mount {
+        display: block;
+      }
+      #console-pad.visible {
+        position: absolute;
+        inset: 0;
+        background: transparent;
+        border-top: none;
+        pointer-events: none;
+        justify-content: space-between;
+        padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+      }
+      #console-pad .pad-btn,
+      #console-pad .dpad-area,
+      #console-pad .stick-switch {
+        pointer-events: auto;
+        opacity: 0.78;
+      }
+      #console-pad .pad-main {
+        margin-top: auto;
+      }
+      #console-pad .pad-btn:active,
+      #console-pad .pad-btn.active {
+        opacity: 0.98;
+      }
+    }
+
+    /* Interface CHIP-8 hors-ligne tactile */
+    #chip8-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+      background: #050814;
+    }
+    #chip8-canvas {
+      width: min(96vw, 720px);
+      aspect-ratio: 2 / 1;
+      max-height: 52dvh;
+      image-rendering: pixelated;
+      border: 2px solid #22d3ee;
+      border-radius: 10px;
+      background: #04110b;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.18);
+    }
+    .chip8-controls {
+      width: min(96vw, 720px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .chip8-quick {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .touch-pad-btn {
+      padding: 16px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      background: #16213e;
+      color: #e2e8f0;
+      touch-action: none;
+    }
+    .touch-pad-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+    .chip8-keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .chip8-key {
+      padding: 10px 4px;
+      border-radius: 10px;
+      border: 1px solid #293556;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-weight: 650;
+      font-size: 0.9rem;
+      touch-action: none;
+    }
+    .chip8-key.active {
+      background: #2563eb;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>RetroPad — Émulateur multiconsoles</h1>
+        <p>Conçu pour iPad (GitHub Pages, Safari PWA, ou serveur Python local)</p>
+      </div>
+      <div class="badges">
+        <span id="net-badge" class="badge">Vérification du réseau...</span>
+        <span id="proto-badge" class="badge">Mode</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. Choisir une console (détectée automatiquement selon le fichier)</h2>
+      <div id="console-grid" class="console-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Importer votre dossier ROM ou charger un jeu (mémorisé sur l'appareil)</h2>
+      <div id="dropzone" class="dropzone">
+        <div class="actions" style="justify-content:center;">
+          <button id="btn-choose-rom-dir" class="btn primary" type="button">Choisir le dossier ROM</button>
+          <input id="rom-dir-input" type="file" webkitdirectory directory multiple />
+          <label class="btn" for="rom-files-input">Ajouter des fichiers ROM</label>
+          <input id="rom-files-input" type="file" multiple />
+          <button id="btn-chip8-demo" class="btn teal" type="button">Jouer sans ROM (CHIP-8 hors ligne)</button>
+        </div>
+        <div id="import-progress" class="hint" style="display:none;"></div>
+        <p class="hint">
+          Formats : <code>.nes</code>, <code>.sfc</code>, <code>.smc</code>, <code>.gb</code>, <code>.gbc</code>, <code>.gba</code>,
+          <code>.n64</code>, <code>.z64</code>, <code>.nds</code>, <code>.md</code>, <code>.gen</code>, <code>.sms</code>,
+          <code>.gg</code>, <code>.pce</code>, <code>.a26</code>, <code>.ch8</code>, <code>.zip</code>, <code>.iso</code>, <code>.cue</code>...
+          <br />
+          Les jeux choisis sont enregistrés dans la mémoire de l'iPad (sans limite de taille imposée) pour rejouer sans tout réimporter.
+          Sur iPad, touchez <strong>Partager &rarr; Sur l'écran d'accueil</strong> dans Safari pour jouer en plein écran sans barre d'adresse.
+        </p>
+      </div>
+      <div id="status-box"></div>
+    </section>
+
+    <section id="local-roms-card" class="card">
+      <div class="saves-header">
+        <h2 style="margin:0;">Bibliothèque de jeux (<span id="rom-count-label">0</span>)</h2>
+        <div class="actions">
+          <button id="btn-refresh-roms" class="mini-btn" type="button">↻ Actualiser le dossier</button>
+          <button id="btn-clear-roms" class="mini-danger" type="button">Vider la mémoire ROM</button>
+        </div>
+      </div>
+      <div id="folder-sync-status" class="hint" style="margin:0 0 10px;"></div>
+      <div class="rom-toolbar">
+        <input id="rom-search" class="rom-search" type="search" placeholder="Rechercher un jeu..." />
+      </div>
+      <div id="rom-filters" class="rom-filters"></div>
+      <div id="local-roms" class="rom-list"></div>
+      <div id="local-roms-empty" class="hint" style="display:none;">
+        Aucun jeu mémorisé pour l'instant. Au premier lancement, touchez <strong>Choisir le dossier ROM</strong> (iPadOS 18.4+) ou <strong>Ajouter des fichiers ROM</strong> pour importer vos jeux une fois pour toutes.
+      </div>
+    </section>
+
+    <section id="saves-card" class="card">
+      <div class="saves-header">
+        <h2 style="margin:0;">Sauvegardes sur l'appareil (Manuelles + Auto)</h2>
+        <div class="actions">
+          <span id="saves-quota-badge" class="badge">0 Mo utilisés (sans limite)</span>
+          <label class="mini-btn" for="import-save-input">Importer .state</label>
+          <input id="import-save-input" type="file" accept=".state,.sav" />
+        </div>
+      </div>
+      <div id="saves-list" class="saves-list"></div>
+      <p id="saves-empty" class="hint" style="display:none;">
+        Aucune sauvegarde enregistrée sur l'appareil pour l'instant. Les sauvegardes Safari (<code>quickSave</code> + SRAM), manuelles (Slots 1-3) et automatiques (toutes les 60 s et en quittant) sont conservées ici.
+      </p>
+    </section>
+  </div>
+
+  <div id="player-shell">
+    <div class="player-bar">
+      <span id="playing-title" class="title">Emulateur</span>
+      <div class="player-actions">
+        <select id="save-slot-select" class="slot-select" aria-label="Slot de sauvegarde">
+          <option value="1">Slot 1</option>
+          <option value="2">Slot 2</option>
+          <option value="3">Slot 3</option>
+          <option value="0">Auto</option>
+        </select>
+        <button id="btn-autosave-toggle" class="mini-btn" type="button">Auto: ON</button>
+        <button id="btn-save-state" class="mini-btn" type="button" disabled>💾 Sauver</button>
+        <button id="btn-load-state" class="mini-btn" type="button" disabled>↩ Charger</button>
+        <button id="btn-toggle-pad" class="mini-btn" type="button">Manette</button>
+        <button id="btn-back" class="mini-btn" type="button">Retour</button>
+      </div>
+    </div>
+    <div id="emu-mount">
+      <div id="player-toast" role="status" aria-live="polite"></div>
+      <div id="game"></div>
+      <div id="console-pad" aria-label="Manette tactile"></div>
+      <div id="chip8-view">
+        <canvas id="chip8-canvas" width="64" height="32"></canvas>
+        <div class="chip8-controls">
+          <div class="chip8-quick">
+            <button class="touch-pad-btn" data-chip8-key="4" type="button">&larr; Gauche (4)</button>
+            <button class="touch-pad-btn" data-chip8-key="6" type="button">Droite (6) &rarr;</button>
+          </div>
+          <div id="chip8-keypad" class="chip8-keypad"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Empêche le zoom (double-tap, pincement) et le pull-to-refresh Safari en jeu,
+    // tout en laissant dézoomer si un zoom accidentel était déjà actif.
+    (function setupTouchZoomGuards() {
+      let lastTouchEnd = 0;
+
+      function isZoomedIn() {
+        return Boolean(window.visualViewport && window.visualViewport.scale > 1.02);
+      }
+
+      document.addEventListener("touchstart", function (event) {
+        if (!document.body.classList.contains("playing")) return;
+        const target = event.target;
+        const allowNativeTap = target && target.closest && target.closest("input, textarea, select, .mini-btn, .stick-switch");
+        if (allowNativeTap) return;
+        if (target && target.closest && target.closest("#console-pad, .dpad-area, .pad-btn, #chip8-view, #player-shell")) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("touchmove", function (event) {
+        if (!document.body.classList.contains("playing")) return;
+        const target = event.target;
+        if (target && target.closest && target.closest(".allow-scroll")) return;
+        if (!isZoomedIn() || (event.touches && event.touches.length <= 1)) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("touchend", function (event) {
+        const now = Date.now();
+        const target = event.target;
+        const isFormControl = target && target.closest && target.closest("input, textarea, select");
+        const isSingleTapEnd = event.touches && event.touches.length === 0 && event.changedTouches && event.changedTouches.length === 1;
+        if (!isFormControl && isSingleTapEnd && now - lastTouchEnd <= 350) {
+          event.preventDefault();
+        }
+        if (isSingleTapEnd) {
+          lastTouchEnd = now;
+        }
+      }, { passive: false });
+
+      document.addEventListener("dblclick", function (event) {
+        if (document.body.classList.contains("playing") || (event.target && event.target.closest && event.target.closest("#console-pad, .pad-btn, .dpad-area, .mini-btn"))) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("gesturestart", function (event) {
+        if (!isZoomedIn()) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("gesturechange", function (event) {
+        if (!isZoomedIn()) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+    })();
+
+    const CONSOLES = [
+      { id: "nes", name: "NES / Famicom", exts: ".nes .fds .zip" },
+      { id: "snes", name: "Super Nintendo", exts: ".sfc .smc .zip" },
+      { id: "gb", name: "Game Boy / Color", exts: ".gb .gbc .zip" },
+      { id: "gba", name: "Game Boy Advance", exts: ".gba .zip" },
+      { id: "n64", name: "Nintendo 64", exts: ".n64 .z64 .v64" },
+      { id: "nds", name: "Nintendo DS", exts: ".nds .zip" },
+      { id: "vb", name: "Virtual Boy", exts: ".vb .zip" },
+      { id: "segaMD", name: "Mega Drive / Genesis", exts: ".md .gen .smd .zip" },
+      { id: "segaMS", name: "Master System", exts: ".sms .zip" },
+      { id: "segaGG", name: "Game Gear", exts: ".gg .zip" },
+      { id: "segaCD", name: "Sega CD", exts: ".cue .chd .iso" },
+      { id: "sega32x", name: "Sega 32X", exts: ".32x .zip" },
+      { id: "segaSaturn", name: "Sega Saturn", exts: ".cue .chd .iso" },
+      { id: "psx", name: "PlayStation 1", exts: ".cue .bin .chd .pbp" },
+      { id: "arcade", name: "Arcade (FBNeo)", exts: ".zip" },
+      { id: "mame2003", name: "Arcade (MAME 2003)", exts: ".zip" },
+      { id: "pce", name: "PC Engine / TG-16", exts: ".pce .zip" },
+      { id: "atari2600", name: "Atari 2600", exts: ".a26 .zip" },
+      { id: "atari7800", name: "Atari 7800", exts: ".a78 .zip" },
+      { id: "lynx", name: "Atari Lynx", exts: ".lnx .zip" },
+      { id: "jaguar", name: "Atari Jaguar", exts: ".j64 .jag" },
+      { id: "ngp", name: "Neo Geo Pocket", exts: ".ngp .ngc .zip" },
+      { id: "ws", name: "WonderSwan", exts: ".ws .wsc .zip" },
+      { id: "coleco", name: "ColecoVision", exts: ".col .zip" },
+      { id: "vice_x64sc", name: "Commodore 64", exts: ".d64 .t64 .prg" },
+      { id: "puae", name: "Commodore Amiga", exts: ".adf .zip" },
+      { id: "chip8_offline", name: "CHIP-8 (100% Hors-ligne)", exts: ".ch8 .c8 / Demo" }
+    ];
+
+    const EXT_TO_CORE = {
+      nes: "nes", fds: "nes", unf: "nes",
+      sfc: "snes", smc: "snes", fig: "snes", swc: "snes",
+      gb: "gb", gbc: "gb",
+      gba: "gba",
+      n64: "n64", z64: "n64", v64: "n64",
+      nds: "nds",
+      vb: "vb",
+      md: "segaMD", gen: "segaMD", smd: "segaMD",
+      sms: "segaMS",
+      gg: "segaGG",
+      "32x": "sega32x",
+      pce: "pce",
+      a26: "atari2600", a52: "atari5200", a78: "atari7800",
+      lnx: "lynx", j64: "jaguar", jag: "jaguar",
+      ngp: "ngp", ngc: "ngp",
+      ws: "ws", wsc: "ws",
+      col: "coleco",
+      d64: "vice_x64sc", t64: "vice_x64sc", prg: "vice_x64sc",
+      adf: "puae",
+      ch8: "chip8_offline", c8: "chip8_offline"
+    };
+
+    let selectedCore = "gba";
+    const gridEl = document.getElementById("console-grid");
+    const statusBox = document.getElementById("status-box");
+    const netBadge = document.getElementById("net-badge");
+    const protoBadge = document.getElementById("proto-badge");
+
+    function updateBadges() {
+      if (navigator.onLine) {
+        netBadge.textContent = "En ligne (Toutes consoles pretes)";
+        netBadge.className = "badge ok";
+      } else {
+        netBadge.textContent = "Hors-ligne (CHIP-8 pret)";
+        netBadge.className = "badge warn";
+      }
+      if (location.protocol === "file:") {
+        protoBadge.textContent = "file:// (utilisez GitHub Pages ou emulator.py)";
+        protoBadge.className = "badge warn";
+      } else if (location.protocol === "https:") {
+        protoBadge.textContent = "HTTPS / PWA prêt";
+        protoBadge.className = "badge ok";
+      } else {
+        protoBadge.textContent = "HTTP local actif";
+        protoBadge.className = "badge ok";
+      }
+    }
+    updateBadges();
+    window.addEventListener("online", updateBadges);
+    window.addEventListener("offline", updateBadges);
+
+    function renderConsoles() {
+      gridEl.innerHTML = "";
+      CONSOLES.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "console-btn" + (c.id === selectedCore ? " active" : "");
+        btn.innerHTML = '<span class="name">' + c.name + '</span><span class="exts">' + c.exts + "</span>";
+        btn.addEventListener("click", () => {
+          selectedCore = c.id;
+          renderConsoles();
+        });
+        gridEl.appendChild(btn);
+      });
+    }
+    renderConsoles();
+
+    function showError(msg) {
+      statusBox.style.display = "block";
+      statusBox.textContent = msg;
+    }
+
+    function detectCoreFromName(filename) {
+      const ext = (filename.split(".").pop() || "").toLowerCase();
+      return EXT_TO_CORE[ext] || null;
+    }
+
+    // --- Manette tactile multi-consoles (RetroPad codes 0..23) ---
+    const PAD_FALLBACK_KEYS = {
+      0: { key: "x", code: "KeyX", keyCode: 88 },
+      1: { key: "s", code: "KeyS", keyCode: 83 },
+      2: { key: "v", code: "KeyV", keyCode: 86 },
+      3: { key: "Enter", code: "Enter", keyCode: 13 },
+      4: { key: "ArrowUp", code: "ArrowUp", keyCode: 38 },
+      5: { key: "ArrowDown", code: "ArrowDown", keyCode: 40 },
+      6: { key: "ArrowLeft", code: "ArrowLeft", keyCode: 37 },
+      7: { key: "ArrowRight", code: "ArrowRight", keyCode: 39 },
+      8: { key: "z", code: "KeyZ", keyCode: 90 },
+      9: { key: "a", code: "KeyA", keyCode: 65 },
+      10: { key: "q", code: "KeyQ", keyCode: 81 },
+      11: { key: "w", code: "KeyW", keyCode: 87 },
+      12: { key: "e", code: "KeyE", keyCode: 69 },
+      13: { key: "r", code: "KeyR", keyCode: 82 },
+      16: { key: "h", code: "KeyH", keyCode: 72 },
+      17: { key: "f", code: "KeyF", keyCode: 70 },
+      18: { key: "g", code: "KeyG", keyCode: 71 },
+      19: { key: "t", code: "KeyT", keyCode: 84 },
+      20: { key: "l", code: "KeyL", keyCode: 76 },
+      21: { key: "j", code: "KeyJ", keyCode: 74 },
+      22: { key: "k", code: "KeyK", keyCode: 75 },
+      23: { key: "i", code: "KeyI", keyCode: 73 }
+    };
+
+    const PAD_PRESETS = {
+      nes: {
+        shoulders: [],
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "pair",
+        face: [{ label: "B", code: 0, cls: "clr-red" }, { label: "A", code: 8, cls: "clr-red" }]
+      },
+      snes: {
+        shoulders: [{ label: "L", code: 10, side: "l" }, { label: "R", code: 11, side: "r" }],
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "diamond",
+        face: [
+          { label: "X", code: 9, pos: "pos-n", cls: "clr-blue" },
+          { label: "Y", code: 1, pos: "pos-w", cls: "clr-green" },
+          { label: "B", code: 0, pos: "pos-s", cls: "clr-yellow" },
+          { label: "A", code: 8, pos: "pos-e", cls: "clr-red" }
+        ]
+      },
+      gb: {
+        shoulders: [],
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "pair",
+        face: [{ label: "B", code: 0, cls: "clr-pink" }, { label: "A", code: 8, cls: "clr-pink" }]
+      },
+      gba: {
+        shoulders: [{ label: "L", code: 10, side: "l" }, { label: "R", code: 11, side: "r" }],
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "pair",
+        face: [{ label: "B", code: 0, cls: "clr-purple" }, { label: "A", code: 8, cls: "clr-purple" }]
+      },
+      n64: {
+        shoulders: [
+          { label: "L", code: 10, side: "l" },
+          { label: "Z", code: 12, side: "l" },
+          { label: "R", code: 11, side: "r" }
+        ],
+        stickToggle: true,
+        defaultStick: true,
+        center: [{ label: "START", code: 3, cls: "clr-red" }],
+        shape: "n64",
+        face: [
+          { label: "B", code: 1, cls: "clr-green" },
+          { label: "A", code: 0, cls: "clr-blue" }
+        ],
+        cButtons: [
+          { label: "C▲", code: 23, pos: "pos-n", cls: "clr-yellow" },
+          { label: "C◀", code: 21, pos: "pos-w", cls: "clr-yellow" },
+          { label: "C▼", code: 22, pos: "pos-s", cls: "clr-yellow" },
+          { label: "C▶", code: 20, pos: "pos-e", cls: "clr-yellow" }
+        ]
+      },
+      nds: {
+        shoulders: [{ label: "L", code: 10, side: "l" }, { label: "R", code: 11, side: "r" }],
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "diamond",
+        face: [
+          { label: "X", code: 9, pos: "pos-n" },
+          { label: "Y", code: 1, pos: "pos-w" },
+          { label: "B", code: 0, pos: "pos-s" },
+          { label: "A", code: 8, pos: "pos-e" }
+        ]
+      },
+      sega6: {
+        shoulders: [],
+        center: [{ label: "MODE", code: 2 }, { label: "START", code: 3 }],
+        shape: "sega6",
+        face: [
+          { label: "X", code: 10 }, { label: "Y", code: 9 }, { label: "Z", code: 11 },
+          { label: "A", code: 1 },  { label: "B", code: 0 }, { label: "C", code: 8 }
+        ]
+      },
+      segaSaturn: {
+        shoulders: [{ label: "L", code: 10, side: "l" }, { label: "R", code: 11, side: "r" }],
+        center: [{ label: "START", code: 3 }],
+        shape: "sega6",
+        face: [
+          { label: "X", code: 10 }, { label: "Y", code: 9 }, { label: "Z", code: 11 },
+          { label: "A", code: 1 },  { label: "B", code: 0 }, { label: "C", code: 8 }
+        ]
+      },
+      sega2: {
+        shoulders: [],
+        center: [{ label: "START", code: 3 }],
+        shape: "pair",
+        face: [{ label: "1", code: 0 }, { label: "2", code: 8 }]
+      },
+      psx: {
+        shoulders: [
+          { label: "L2", code: 12, side: "l" },
+          { label: "L1", code: 10, side: "l" },
+          { label: "R1", code: 11, side: "r" },
+          { label: "R2", code: 13, side: "r" }
+        ],
+        stickToggle: true,
+        defaultStick: false,
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "diamond",
+        face: [
+          { label: "△", code: 9, pos: "pos-n", cls: "clr-green" },
+          { label: "□", code: 1, pos: "pos-w", cls: "clr-pink" },
+          { label: "✕", code: 0, pos: "pos-s", cls: "clr-blue" },
+          { label: "○", code: 8, pos: "pos-e", cls: "clr-red" }
+        ]
+      },
+      arcade: {
+        shoulders: [],
+        center: [{ label: "COIN", code: 2 }, { label: "START", code: 3 }],
+        shape: "sega6",
+        face: [
+          { label: "B4", code: 9 }, { label: "B5", code: 10 }, { label: "B6", code: 11 },
+          { label: "B1", code: 0, cls: "clr-red" }, { label: "B2", code: 8, cls: "clr-blue" }, { label: "B3", code: 1, cls: "clr-yellow" }
+        ]
+      },
+      pce: {
+        shoulders: [],
+        center: [{ label: "SELECT", code: 2 }, { label: "RUN", code: 3 }],
+        shape: "pair",
+        face: [{ label: "II", code: 0, cls: "clr-red" }, { label: "I", code: 8, cls: "clr-red" }]
+      },
+      atari1: {
+        shoulders: [],
+        center: [{ label: "SELECT", code: 2 }, { label: "RESET", code: 3 }],
+        shape: "pair",
+        face: [{ label: "FIRE", code: 0, cls: "clr-red" }]
+      },
+      atari2: {
+        shoulders: [],
+        center: [{ label: "SELECT", code: 2 }, { label: "PAUSE", code: 3 }],
+        shape: "pair",
+        face: [{ label: "1", code: 0, cls: "clr-red" }, { label: "2", code: 8, cls: "clr-red" }]
+      },
+      lynx: {
+        shoulders: [{ label: "OPT 1", code: 10, side: "l" }, { label: "OPT 2", code: 11, side: "r" }],
+        center: [{ label: "PAUSE", code: 3 }],
+        shape: "pair",
+        face: [{ label: "B", code: 0 }, { label: "A", code: 8 }]
+      },
+      jaguar: {
+        shoulders: [],
+        center: [{ label: "OPT", code: 2 }, { label: "PAUSE", code: 3 }],
+        shape: "sega6",
+        face: [
+          { label: "C", code: 1, cls: "clr-red" },
+          { label: "B", code: 0, cls: "clr-red" },
+          { label: "A", code: 8, cls: "clr-red" }
+        ]
+      },
+      ngp: {
+        shoulders: [],
+        center: [{ label: "OPTION", code: 3 }],
+        shape: "pair",
+        face: [{ label: "A", code: 0 }, { label: "B", code: 8 }]
+      },
+      ws: {
+        shoulders: [{ label: "Y1", code: 10, side: "l" }, { label: "Y2", code: 11, side: "r" }],
+        center: [{ label: "START", code: 3 }],
+        shape: "pair",
+        face: [{ label: "B", code: 0 }, { label: "A", code: 8 }]
+      },
+      coleco: {
+        shoulders: [{ label: "*", code: 2, side: "l" }, { label: "#", code: 3, side: "r" }],
+        center: [],
+        shape: "pair",
+        face: [{ label: "L", code: 0 }, { label: "R", code: 8 }]
+      },
+      computer: {
+        shoulders: [],
+        center: [{ label: "START", code: 3 }],
+        shape: "pair",
+        face: [{ label: "FIRE 1", code: 0, cls: "clr-red" }, { label: "FIRE 2", code: 8 }]
+      }
+    };
+
+    const CORE_TO_PRESET = {
+      nes: "nes", snes: "snes", gb: "gb", gba: "gba", n64: "n64", nds: "nds", vb: "gba",
+      segaMD: "sega6", segaCD: "sega6", sega32x: "sega6", segaSaturn: "segaSaturn",
+      segaMS: "sega2", segaGG: "sega2", psx: "psx", arcade: "arcade", mame2003: "arcade",
+      pce: "pce", atari2600: "atari1", atari5200: "atari2", atari7800: "atari2",
+      lynx: "lynx", jaguar: "jaguar", ngp: "ngp", ws: "ws", coleco: "coleco",
+      vice_x64sc: "computer", puae: "computer"
+    };
+
+    const padEl = document.getElementById("console-pad");
+    const padToggleBtn = document.getElementById("btn-toggle-pad");
+    const activePointers = new Map();
+    const pressedCodeCounts = new Map();
+    let dpadPointerId = null;
+    let activeDpadCodes = new Set();
+    let padStickMode = false;
+    let padVisible = true;
+
+    function dispatchPadKey(code, pressed) {
+      const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+      if (gm && typeof gm.simulateInput === "function") {
+        try {
+          gm.simulateInput(0, code, pressed ? 1 : 0);
+          return;
+        } catch (_) {}
+      }
+      const spec = PAD_FALLBACK_KEYS[code];
+      if (!spec) return;
+      const evt = new KeyboardEvent(pressed ? "keydown" : "keyup", {
+        key: spec.key,
+        code: spec.code,
+        keyCode: spec.keyCode,
+        which: spec.keyCode,
+        bubbles: true,
+        cancelable: true
+      });
+      window.dispatchEvent(evt);
+      document.dispatchEvent(evt);
+    }
+
+    function setPadCodeState(code, pressed) {
+      const prev = pressedCodeCounts.get(code) || 0;
+      if (pressed) {
+        pressedCodeCounts.set(code, prev + 1);
+        if (prev === 0) dispatchPadKey(code, true);
+      } else if (prev > 0) {
+        const next = prev - 1;
+        if (next === 0) {
+          pressedCodeCounts.delete(code);
+          dispatchPadKey(code, false);
+        } else {
+          pressedCodeCounts.set(code, next);
+        }
+      }
+    }
+
+    function releaseAllPadInputs() {
+      activePointers.clear();
+      dpadPointerId = null;
+      activeDpadCodes.clear();
+      padEl.querySelectorAll(".active").forEach((el) => el.classList.remove("active"));
+      Array.from(pressedCodeCounts.keys()).forEach((code) => {
+        pressedCodeCounts.delete(code);
+        dispatchPadKey(code, false);
+      });
+    }
+
+    function makePadButton(item, extraClass) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pad-btn " + extraClass + (item.pos ? " " + item.pos : "") + (item.cls ? " " + item.cls : "");
+      b.textContent = item.label;
+      b.dataset.code = String(item.code);
+      const stopTouch = (e) => { e.preventDefault(); };
+      b.addEventListener("touchstart", stopTouch, { passive: false });
+      b.addEventListener("touchmove", stopTouch, { passive: false });
+      const down = (e) => {
+        e.preventDefault();
+        if (activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { el: b, code: item.code });
+        b.classList.add("active");
+        setPadCodeState(item.code, true);
+        if (b.setPointerCapture) {
+          try { b.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      };
+      const up = (e) => {
+        e.preventDefault();
+        const entry = activePointers.get(e.pointerId);
+        if (!entry) return;
+        activePointers.delete(e.pointerId);
+        entry.el.classList.remove("active");
+        setPadCodeState(entry.code, false);
+      };
+      b.addEventListener("pointerdown", down);
+      b.addEventListener("pointerup", up);
+      b.addEventListener("pointercancel", up);
+      b.addEventListener("lostpointercapture", up);
+      return b;
+    }
+
+    function buildConsolePad(core) {
+      releaseAllPadInputs();
+      const preset = PAD_PRESETS[CORE_TO_PRESET[core] || "snes"] || PAD_PRESETS.snes;
+      padStickMode = Boolean(preset.defaultStick);
+      padEl.innerHTML = "";
+
+      if (preset.shoulders && preset.shoulders.length > 0) {
+        const shRow = document.createElement("div");
+        shRow.className = "pad-shoulders";
+        const leftG = document.createElement("div");
+        leftG.className = "pad-shoulder-group";
+        const rightG = document.createElement("div");
+        rightG.className = "pad-shoulder-group";
+        preset.shoulders.forEach((item) => {
+          const btn = makePadButton(item, "shoulder");
+          if (item.side === "r") rightG.appendChild(btn);
+          else leftG.appendChild(btn);
+        });
+        shRow.appendChild(leftG);
+        shRow.appendChild(rightG);
+        padEl.appendChild(shRow);
+      }
+
+      const mainRow = document.createElement("div");
+      mainRow.className = "pad-main";
+
+      // Gauche : Croix multi-directions glissable / Stick analogique
+      const leftCol = document.createElement("div");
+      leftCol.className = "pad-left-col";
+      const dpad = document.createElement("div");
+      dpad.className = "dpad-area" + (padStickMode ? " stick-mode" : "");
+      const arms = {
+        up: Object.assign(document.createElement("div"), { className: "dpad-arm up", textContent: "▲" }),
+        down: Object.assign(document.createElement("div"), { className: "dpad-arm down", textContent: "▼" }),
+        left: Object.assign(document.createElement("div"), { className: "dpad-arm left", textContent: "◀" }),
+        right: Object.assign(document.createElement("div"), { className: "dpad-arm right", textContent: "▶" })
+      };
+      const centerDot = document.createElement("div");
+      centerDot.className = "dpad-center";
+      const puck = document.createElement("div");
+      puck.className = "dpad-puck";
+      dpad.append(arms.up, arms.down, arms.left, arms.right, centerDot, puck);
+
+      const updateDpadFromPoint = (clientX, clientY) => {
+        const rect = dpad.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const maxR = rect.width * 0.34;
+        const dist = Math.hypot(dx, dy);
+        const scale = dist > maxR && dist > 0 ? maxR / dist : 1;
+        puck.style.transform = "translate(" + (dx * scale).toFixed(1) + "px, " + (dy * scale).toFixed(1) + "px)";
+
+        const dead = rect.width * 0.11;
+        const dirs = {
+          up: dy < -dead,
+          down: dy > dead,
+          left: dx < -dead,
+          right: dx > dead
+        };
+        const map = padStickMode
+          ? { up: 19, down: 18, left: 17, right: 16 }
+          : { up: 4, down: 5, left: 6, right: 7 };
+        const nextCodes = new Set();
+        Object.keys(dirs).forEach((dir) => {
+          arms[dir].classList.toggle("active", dirs[dir]);
+          if (dirs[dir]) nextCodes.add(map[dir]);
+        });
+        activeDpadCodes.forEach((code) => {
+          if (!nextCodes.has(code)) setPadCodeState(code, false);
+        });
+        nextCodes.forEach((code) => {
+          if (!activeDpadCodes.has(code)) setPadCodeState(code, true);
+        });
+        activeDpadCodes = nextCodes;
+      };
+
+      const clearDpad = () => {
+        dpadPointerId = null;
+        dpad.classList.remove("sliding");
+        puck.style.transform = "translate(0px, 0px)";
+        Object.values(arms).forEach((el) => el.classList.remove("active"));
+        activeDpadCodes.forEach((code) => setPadCodeState(code, false));
+        activeDpadCodes.clear();
+      };
+
+      const stopDpadTouch = (e) => { e.preventDefault(); };
+      dpad.addEventListener("touchstart", stopDpadTouch, { passive: false });
+      dpad.addEventListener("touchmove", stopDpadTouch, { passive: false });
+
+      dpad.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (dpadPointerId !== null) return;
+        dpadPointerId = e.pointerId;
+        dpad.classList.add("sliding");
+        if (dpad.setPointerCapture) {
+          try { dpad.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        updateDpadFromPoint(e.clientX, e.clientY);
+      });
+      dpad.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        updateDpadFromPoint(e.clientX, e.clientY);
+      });
+      dpad.addEventListener("pointerup", (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        clearDpad();
+      });
+      dpad.addEventListener("pointercancel", (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        clearDpad();
+      });
+      dpad.addEventListener("lostpointercapture", (e) => {
+        if (e.pointerId === dpadPointerId) clearDpad();
+      });
+
+      leftCol.appendChild(dpad);
+      if (preset.stickToggle) {
+        const sw = document.createElement("button");
+        sw.type = "button";
+        sw.className = "stick-switch";
+        const syncSwitchLabel = () => {
+          sw.textContent = padStickMode ? "Mode : Stick" : "Mode : Croix";
+          dpad.classList.toggle("stick-mode", padStickMode);
+        };
+        syncSwitchLabel();
+        sw.addEventListener("click", () => {
+          clearDpad();
+          padStickMode = !padStickMode;
+          syncSwitchLabel();
+        });
+        leftCol.appendChild(sw);
+      }
+
+      // Centre : Select / Start / Coin / Mode
+      const centerCol = document.createElement("div");
+      centerCol.className = "pad-center-col";
+      if (preset.center && preset.center.length > 0) {
+        const metaRow = document.createElement("div");
+        metaRow.className = "pad-meta-row";
+        preset.center.forEach((item) => metaRow.appendChild(makePadButton(item, "meta")));
+        centerCol.appendChild(metaRow);
+      }
+
+      // Droite : Boutons propres a la console
+      const rightCol = document.createElement("div");
+      rightCol.className = "pad-right-col";
+      if (preset.shape === "n64") {
+        const wrap = document.createElement("div");
+        wrap.className = "face-n64";
+        const ab = document.createElement("div");
+        ab.className = "face-n64-ab";
+        preset.face.forEach((item) => ab.appendChild(makePadButton(item, "")));
+        const cGrid = document.createElement("div");
+        cGrid.className = "face-c-grid";
+        preset.cButtons.forEach((item) => cGrid.appendChild(makePadButton(item, "")));
+        wrap.append(ab, cGrid);
+        rightCol.appendChild(wrap);
+      } else {
+        const faceBox = document.createElement("div");
+        faceBox.className = "face-" + preset.shape;
+        preset.face.forEach((item) => faceBox.appendChild(makePadButton(item, "")));
+        rightCol.appendChild(faceBox);
+      }
+
+      mainRow.append(leftCol, centerCol, rightCol);
+      padEl.appendChild(mainRow);
+    }
+
+    function syncPadVisibility() {
+      padEl.classList.toggle("visible", padVisible);
+      padToggleBtn.textContent = padVisible ? "Manette : Console" : "Manette : masquée";
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    padToggleBtn.addEventListener("click", () => {
+      padVisible = !padVisible;
+      if (!padVisible) releaseAllPadInputs();
+      syncPadVisibility();
+    });
+
+    window.addEventListener("blur", releaseAllPadInputs);
+
+    const saveStateBtn = document.getElementById("btn-save-state");
+    const loadStateBtn = document.getElementById("btn-load-state");
+    const autoSaveToggleBtn = document.getElementById("btn-autosave-toggle");
+    const saveSlotSelect = document.getElementById("save-slot-select");
+    const playerToastEl = document.getElementById("player-toast");
+    let playerToastTimer = null;
+    let emulatorReady = false;
+    let currentGameInfo = null;
+    let autoSaveEnabled = true;
+    let autoSaveIntervalId = null;
+    let autoSaveInFlight = false;
+    let hasPythonServer = false;
+    let activeBlobUrl = null;
+
+    // --- Stockage persistant sur l'appareil (IndexedDB sans limite artificielle) ---
+    const IDB_NAME = "retropad_ipad_db";
+    const IDB_VER = 2;
+    let idbPromise = null;
+
+    function openDeviceDB() {
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("IndexedDB indisponible"));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, IDB_VER);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("rom_meta")) db.createObjectStore("rom_meta", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("rom_data")) db.createObjectStore("rom_data", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("save_meta")) db.createObjectStore("save_meta", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("save_data")) db.createObjectStore("save_data", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("app_meta")) db.createObjectStore("app_meta", { keyPath: "key" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("Erreur IndexedDB"));
+      });
+      return idbPromise;
+    }
+
+    async function idbSetAppMeta(key, value) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("app_meta", "readwrite");
+        tx.objectStore("app_meta").put({ key: key, value: value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbGetAppMeta(key) {
+      const rec = await idbGet("app_meta", key);
+      return rec ? rec.value : null;
+    }
+
+    async function requestPersistentStorage() {
+      try {
+        if (navigator.storage && typeof navigator.storage.persist === "function") {
+          await navigator.storage.persist();
+        }
+      } catch (_) {}
+    }
+
+    async function idbGetAll(storeName) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(storeName, key) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbPutPair(metaStore, dataStore, metaObj, buffer) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([metaStore, dataStore], "readwrite");
+        tx.objectStore(metaStore).put(metaObj);
+        tx.objectStore(dataStore).put({ id: metaObj.id, buffer: buffer });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbDeletePair(metaStore, dataStore, id) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([metaStore, dataStore], "readwrite");
+        tx.objectStore(metaStore).delete(id);
+        tx.objectStore(dataStore).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbClearStores(storeNames) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeNames, "readwrite");
+        storeNames.forEach((n) => tx.objectStore(n).clear());
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function showPlayerToast(msg, durationMs) {
+      if (!playerToastEl) return;
+      playerToastEl.textContent = msg;
+      playerToastEl.classList.add("show");
+      if (playerToastTimer) clearTimeout(playerToastTimer);
+      playerToastTimer = setTimeout(() => {
+        playerToastEl.classList.remove("show");
+      }, durationMs || 2600);
+    }
+
+    function makeGameSaveKey(gameName, core) {
+      const raw = (core || "emu") + "_" + (gameName || "game");
+      const slug = raw.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48) || "game";
+      let h = 2166136261;
+      for (let i = 0; i < raw.length; i++) {
+        h ^= raw.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return slug + "_" + (h >>> 0).toString(16).padStart(8, "0");
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 2500) : null;
+      try {
+        const opts = Object.assign({}, options || {});
+        if (ctrl) opts.signal = ctrl.signal;
+        return await fetch(url, opts);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    function setSaveButtonsEnabled(enabled) {
+      saveStateBtn.disabled = !enabled;
+      loadStateBtn.disabled = !enabled;
+      saveStateBtn.style.opacity = enabled ? "1" : "0.5";
+      loadStateBtn.style.opacity = enabled ? "1" : "0.5";
+    }
+
+    function getGameManager() {
+      return window.EJS_emulator && window.EJS_emulator.gameManager;
+    }
+
+    function slotLabel(slot) {
+      return Number(slot) === 0 ? "Auto" : "Slot " + slot;
+    }
+
+    async function performSave(slot, isAuto) {
+      const gm = getGameManager();
+      if (!emulatorReady || !gm || !currentGameInfo) {
+        if (!isAuto) showPlayerToast("Sauvegarde indisponible pour ce jeu.", 2600);
+        return false;
+      }
+      if (isAuto && autoSaveInFlight) return false;
+      if (isAuto) autoSaveInFlight = true;
+
+      let browserSaved = false;
+      let deviceSaved = false;
+      let serverSaved = false;
+
+      try {
+        // 1. Sauvegarde Safari native (pour les slots manuels 1..3)
+        if (slot >= 1 && typeof gm.quickSave === "function") {
+          try {
+            await Promise.resolve(gm.quickSave(slot));
+            browserSaved = true;
+          } catch (_) {}
+        }
+
+        // 2. Extraction binaire de l'état pour sauvegarde persistante appareil (IndexedDB) + serveur
+        if (typeof gm.getState === "function") {
+          const rawState = await Promise.resolve(gm.getState());
+          if (rawState && rawState.byteLength > 0) {
+            const bytes = rawState instanceof Uint8Array ? rawState : new Uint8Array(rawState);
+            const copyBuf = bytes.slice().buffer;
+            const saveId = currentGameInfo.key + "__slot" + slot;
+
+            try {
+              await idbPutPair(
+                "save_meta",
+                "save_data",
+                {
+                  id: saveId,
+                  gameKey: currentGameInfo.key,
+                  name: currentGameInfo.name,
+                  core: currentGameInfo.core,
+                  slot: slot,
+                  size: bytes.byteLength,
+                  updatedAt: Date.now()
+                },
+                copyBuf
+              );
+              deviceSaved = true;
+            } catch (_) {}
+
+            if (hasPythonServer && location.protocol.startsWith("http")) {
+              try {
+                const url = "/api/saves/file?game=" + encodeURIComponent(currentGameInfo.key)
+                  + "&slot=" + slot
+                  + "&name=" + encodeURIComponent(currentGameInfo.name)
+                  + "&core=" + encodeURIComponent(currentGameInfo.core);
+                const resp = await fetchWithTimeout(url, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/octet-stream" },
+                  body: bytes
+                }, 3000);
+                if (resp.ok) serverSaved = true;
+              } catch (_) {}
+            }
+          }
+        }
+
+        if (!isAuto) {
+          const targets = [];
+          if (deviceSaved) targets.push("Appareil");
+          if (browserSaved) targets.push("Safari");
+          if (serverSaved) targets.push("Serveur");
+          if (targets.length > 0) {
+            showPlayerToast("Sauvegardé (" + slotLabel(slot) + " • " + targets.join(" + ") + ")", 2400);
+          } else {
+            showPlayerToast("Impossible de sauvegarder cette partie.", 2800);
+          }
+        }
+        return deviceSaved || browserSaved || serverSaved;
+      } finally {
+        if (isAuto) autoSaveInFlight = false;
+      }
+    }
+
+    async function performLoad(slot) {
+      const gm = getGameManager();
+      if (!emulatorReady || !gm || !currentGameInfo) {
+        showPlayerToast("Chargement indisponible pour ce jeu.", 2600);
+        return false;
+      }
+
+      // 1. Priorité au stockage appareil (IndexedDB)
+      if (typeof gm.loadState === "function") {
+        try {
+          const saveId = currentGameInfo.key + "__slot" + slot;
+          const rec = await idbGet("save_data", saveId);
+          if (rec && rec.buffer) {
+            await Promise.resolve(gm.loadState(new Uint8Array(rec.buffer)));
+            showPlayerToast("Chargé (" + slotLabel(slot) + " • Appareil)", 2200);
+            return true;
+          }
+        } catch (_) {}
+      }
+
+      // 2. Sinon serveur Python local si actif
+      if (hasPythonServer && location.protocol.startsWith("http") && typeof gm.loadState === "function") {
+        try {
+          const url = "/api/saves/file?game=" + encodeURIComponent(currentGameInfo.key) + "&slot=" + slot;
+          const resp = await fetchWithTimeout(url, { method: "GET" }, 2500);
+          if (resp.ok) {
+            const bytes = new Uint8Array(await resp.arrayBuffer());
+            await Promise.resolve(gm.loadState(bytes));
+            showPlayerToast("Chargé (" + slotLabel(slot) + " • Serveur)", 2200);
+            return true;
+          }
+        } catch (_) {}
+      }
+
+      // 3. Repli Safari natif (slots 1..3)
+      if (slot >= 1 && typeof gm.quickLoad === "function") {
+        try {
+          await Promise.resolve(gm.quickLoad(slot));
+          showPlayerToast("Chargé (" + slotLabel(slot) + " • Safari)", 2200);
+          return true;
+        } catch (_) {}
+      }
+
+      showPlayerToast("Aucune sauvegarde trouvée sur " + slotLabel(slot), 2600);
+      return false;
+    }
+
+    function syncAutoSaveLabel() {
+      autoSaveToggleBtn.textContent = autoSaveEnabled ? "Auto: ON" : "Auto: OFF";
+      autoSaveToggleBtn.style.borderColor = autoSaveEnabled ? "#38bdf8" : "#334155";
+    }
+    syncAutoSaveLabel();
+
+    autoSaveToggleBtn.addEventListener("click", () => {
+      autoSaveEnabled = !autoSaveEnabled;
+      syncAutoSaveLabel();
+      showPlayerToast(autoSaveEnabled ? "Sauvegarde automatique activée (60 s)" : "Sauvegarde automatique désactivée", 2000);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        releaseAllPadInputs();
+        if (autoSaveEnabled && emulatorReady && document.body.classList.contains("playing")) {
+          performSave(0, true);
+        }
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      releaseAllPadInputs();
+      if (autoSaveEnabled && emulatorReady && document.body.classList.contains("playing")) {
+        performSave(0, true);
+      }
+    });
+
+    saveStateBtn.addEventListener("click", () => {
+      const slot = parseInt(saveSlotSelect.value, 10);
+      performSave(Number.isNaN(slot) ? 1 : slot, false);
+    });
+
+    loadStateBtn.addEventListener("click", () => {
+      const slot = parseInt(saveSlotSelect.value, 10);
+      performLoad(Number.isNaN(slot) ? 1 : slot);
+    });
+
+    function enterPlayingMode() {
+      document.documentElement.classList.add("playing");
+      document.body.classList.add("playing");
+    }
+
+    function exitPlayingMode() {
+      document.documentElement.classList.remove("playing");
+      document.body.classList.remove("playing");
+      if (autoSaveIntervalId) {
+        clearInterval(autoSaveIntervalId);
+        autoSaveIntervalId = null;
+      }
+    }
+
+    function launchEmulatorJS(gameUrl, gameName, core) {
+      if (location.protocol === "file:") {
+        showError(
+          "Safari iPad bloque souvent WebAssembly en file://. Ouvrez l'émulateur via GitHub Pages (https://) ou via emulator.py (http://localhost:8080)."
+        );
+      }
+      emulatorReady = false;
+      currentGameInfo = { name: gameName, core: core, key: makeGameSaveKey(gameName, core) };
+      setSaveButtonsEnabled(false);
+      enterPlayingMode();
+      document.getElementById("playing-title").textContent = gameName + " [" + core + "]";
+      document.getElementById("chip8-view").style.display = "none";
+      document.getElementById("game").style.display = "block";
+      padToggleBtn.style.display = "inline-block";
+      padVisible = true;
+      buildConsolePad(core);
+      syncPadVisibility();
+
+      if (autoSaveIntervalId) clearInterval(autoSaveIntervalId);
+      autoSaveIntervalId = setInterval(() => {
+        if (autoSaveEnabled && emulatorReady && document.body.classList.contains("playing")) {
+          performSave(0, true);
+        }
+      }, 60000);
+
+      window.EJS_player = "#game";
+      window.EJS_core = core;
+      window.EJS_gameUrl = gameUrl;
+      window.EJS_gameName = gameName;
+      window.EJS_language = "fr";
+      window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+      window.EJS_startOnLoaded = true;
+      window.EJS_defaultOptions = { "save-state-location": "browser" };
+      window.EJS_ready = async function() {
+        emulatorReady = true;
+        setSaveButtonsEnabled(true);
+        try {
+          const autoRec = await idbGet("save_meta", currentGameInfo.key + "__slot0");
+          const s1Rec = await idbGet("save_meta", currentGameInfo.key + "__slot1");
+          if (autoRec || s1Rec) {
+            showPlayerToast("Sauvegarde trouvée — utilisez ↩ Charger (" + (autoRec ? "Auto" : "Slot 1") + ")", 3400);
+          }
+        } catch (_) {}
+      };
+      window.EJS_virtualGamepad = false;
+      window.EJS_VirtualGamepadSettings = [];
+
+      const script = document.createElement("script");
+      script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
+      script.onerror = () => {
+        emulatorReady = false;
+        setSaveButtonsEnabled(false);
+        exitPlayingMode();
+        releaseAllPadInputs();
+        showError(
+          "Impossible de charger les cœurs EmulatorJS depuis cdn.emulatorjs.org (pas d'internet ou bloque). Essayez le bouton CHIP-8 Hors-ligne !"
+        );
+      };
+      document.body.appendChild(script);
+    }
+
+    // --- Moteur CHIP-8 100% Hors-ligne en JavaScript pur ---
+    let chip8Raf = null;
+    let chip8AudioCtx = null;
+
+    function createChip8DemoRom() {
+      // Mini-jeu original "Raquette CHIP-8" : rebondissez la balle avec Gauche (4) / Droite (6)
+      const prog = new Uint8Array(0x200);
+      let pc = 0;
+      const emit = (op) => {
+        prog[pc++] = (op >> 8) & 0xff;
+        prog[pc++] = op & 0xff;
+      };
+      const spritesOffset = 0x120; // adresse réelle 0x200 + 0x120 = 0x320
+
+      // Init (0x200)
+      emit(0x00E0); // 0x200 CLS
+      emit(0x601C); // 0x202 V0 = 28 (paddle X)
+      emit(0x611D); // 0x204 V1 = 29 (paddle Y)
+      emit(0x6220); // 0x206 V2 = 32 (ball X)
+      emit(0x6308); // 0x208 V3 = 8  (ball Y)
+      emit(0x6401); // 0x20A V4 = 1  (ball VX)
+      emit(0x6501); // 0x20C V5 = 1  (ball VY)
+      emit(0xA320); // 0x20E I = 0x320 (paddle)
+      emit(0xD011); // 0x210 draw paddle
+      emit(0xA322); // 0x212 I = 0x322 (ball)
+      emit(0xD231); // 0x214 draw ball
+
+      // Main loop (0x216)
+      emit(0x6B01); // 0x216 VB = 1 (timer)
+      emit(0xFB15); // 0x218 DT = VB
+      // Wait DT (0x21A)
+      emit(0xFB07); // 0x21A VB = DT
+      emit(0x3B00); // 0x21C skip if VB == 0
+      emit(0x121A); // 0x21E jump 0x21A
+
+      // Erase old paddle & ball (0x220)
+      emit(0xA320); // 0x220 I = paddle
+      emit(0xD011); // 0x222 erase paddle
+      emit(0xA322); // 0x224 I = ball
+      emit(0xD231); // 0x226 erase ball
+
+      // Input Left key 4 (0x228)
+      emit(0x6A04); // 0x228 VA = 4
+      emit(0xEA9E); // 0x22A skip if key VA pressed
+      emit(0x1232); // 0x22C jump right check (0x232)
+      emit(0x3000); // 0x22E skip if V0 == 0
+      emit(0x70FF); // 0x230 V0 -= 1
+
+      // Input Right key 6 (0x232)
+      emit(0x6A06); // 0x232 VA = 6
+      emit(0xEA9E); // 0x234 skip if key VA pressed
+      emit(0x123C); // 0x236 jump ball move (0x23C)
+      emit(0x3038); // 0x238 skip if V0 == 56
+      emit(0x7001); // 0x23A V0 += 1
+
+      // Move ball (0x23C)
+      emit(0x8244); // 0x23C V2 += V4
+      emit(0x8354); // 0x23E V3 += V5
+      emit(0x4200); // 0x240 skip if V2 != 0
+      emit(0x6401); // 0x242 V4 = 1
+      emit(0x423F); // 0x244 skip if V2 != 63
+      emit(0x64FF); // 0x246 V4 = -1
+      emit(0x4300); // 0x248 skip if V3 != 0
+      emit(0x6501); // 0x24A V5 = 1
+      emit(0x431F); // 0x24C skip if V3 != 31
+      emit(0x1260); // 0x24E jump reset ball (0x260)
+
+      // Draw paddle & ball + check collision (0x250)
+      emit(0xA320); // 0x250 I = paddle
+      emit(0xD011); // 0x252 draw paddle
+      emit(0xA322); // 0x254 I = ball
+      emit(0xD231); // 0x256 draw ball (VF=1 if hit paddle)
+      emit(0x4F01); // 0x258 skip if VF != 1
+      emit(0x2268); // 0x25A call bounce (0x268)
+      emit(0x1216); // 0x25C jump main loop
+      emit(0x0000); // 0x25E padding
+
+      // Reset ball (0x260)
+      emit(0x6220); // 0x260 V2 = 32
+      emit(0x6304); // 0x262 V3 = 4
+      emit(0x6501); // 0x264 V5 = 1
+      emit(0x1250); // 0x266 jump draw (0x250)
+
+      // Bounce subroutine (0x268)
+      emit(0xD231); // 0x268 restore paddle pixel
+      emit(0x65FF); // 0x26A V5 = -1
+      emit(0x631C); // 0x26C V3 = 28
+      emit(0xD231); // 0x26E draw ball at Y=28
+      emit(0x6704); // 0x270 V7 = 4
+      emit(0xF718); // 0x272 ST = V7 (beep)
+      emit(0x00EE); // 0x274 RET
+
+      // Sprites at 0x320 (offset 0x120)
+      prog[spritesOffset] = 0xFF;     // Paddle 8x1
+      prog[spritesOffset + 2] = 0x80; // Ball 1x1
+      return prog.slice(0, spritesOffset + 4);
+    }
+
+    function launchChip8(romBytes, title) {
+      if (chip8Raf) cancelAnimationFrame(chip8Raf);
+      releaseAllPadInputs();
+      padEl.classList.remove("visible");
+      padToggleBtn.style.display = "none";
+      enterPlayingMode();
+      document.getElementById("playing-title").textContent = title + " [CHIP-8 Hors-ligne]";
+      document.getElementById("game").style.display = "none";
+      document.getElementById("chip8-view").style.display = "flex";
+
+      const FONT = [
+        0xF0,0x90,0x90,0x90,0xF0, 0x20,0x60,0x20,0x20,0x70, 0xF0,0x10,0xF0,0x80,0xF0, 0xF0,0x10,0xF0,0x10,0xF0,
+        0x90,0x90,0xF0,0x10,0x10, 0xF0,0x80,0xF0,0x10,0xF0, 0xF0,0x80,0xF0,0x90,0xF0, 0xF0,0x10,0x20,0x40,0x40,
+        0xF0,0x90,0xF0,0x90,0xF0, 0xF0,0x90,0xF0,0x10,0xF0, 0xF0,0x90,0xF0,0x90,0x90, 0xE0,0x90,0xE0,0x90,0xE0,
+        0xF0,0x80,0x80,0x80,0xF0, 0xE0,0x90,0x90,0x90,0xE0, 0xF0,0x80,0xF0,0x80,0xF0, 0xF0,0x80,0xF0,0x80,0x80
+      ];
+
+      const mem = new Uint8Array(4096);
+      mem.set(FONT, 0x50);
+      mem.set(romBytes.slice(0, 4096 - 0x200), 0x200);
+
+      const V = new Uint8Array(16);
+      const stack = new Uint16Array(16);
+      const gfx = new Uint8Array(64 * 32);
+      const keys = new Uint8Array(16);
+      let I = 0, pc = 0x200, sp = 0, dt = 0, st = 0;
+      let waitingKeyReg = -1;
+
+      const keypadEl = document.getElementById("chip8-keypad");
+      const keyOrder = [1,2,3,12, 4,5,6,13, 7,8,9,14, 10,0,11,15];
+      const keyLabels = {10:"A",11:"B",12:"C",13:"D",14:"E",15:"F"};
+      keypadEl.innerHTML = "";
+      keyOrder.forEach((k) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip8-key";
+        b.textContent = keyLabels[k] || String(k);
+        b.dataset.chip8Key = String(k);
+        keypadEl.appendChild(b);
+      });
+
+      const bindTouchKey = (el) => {
+        const k = parseInt(el.dataset.chip8Key, 10);
+        const down = (e) => {
+          e.preventDefault();
+          keys[k] = 1;
+          el.classList.add("active");
+          if (waitingKeyReg >= 0) {
+            V[waitingKeyReg] = k;
+            waitingKeyReg = -1;
+          }
+          if (!chip8AudioCtx && (window.AudioContext || window.webkitAudioContext)) {
+            chip8AudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+        };
+        const up = (e) => {
+          e.preventDefault();
+          keys[k] = 0;
+          el.classList.remove("active");
+        };
+        const stopTouch = (e) => { e.preventDefault(); };
+        el.addEventListener("touchstart", stopTouch, { passive: false });
+        el.addEventListener("touchmove", stopTouch, { passive: false });
+        el.addEventListener("pointerdown", down);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+        el.addEventListener("pointerleave", up);
+      };
+      document.querySelectorAll("[data-chip8-key]").forEach(bindTouchKey);
+
+      const kbMap = {
+        "1":1,"2":2,"3":3,"4":12,"q":4,"w":5,"e":6,"r":13,
+        "a":7,"s":8,"d":9,"f":14,"z":10,"x":0,"c":11,"v":15,
+        "ArrowLeft":4,"ArrowRight":6,"ArrowUp":2,"ArrowDown":8
+      };
+      window.onkeydown = (e) => {
+        const k = kbMap[e.key] ?? kbMap[e.key.toLowerCase()];
+        if (k !== undefined) {
+          keys[k] = 1;
+          if (waitingKeyReg >= 0) { V[waitingKeyReg] = k; waitingKeyReg = -1; }
+        }
+      };
+      window.onkeyup = (e) => {
+        const k = kbMap[e.key] ?? kbMap[e.key.toLowerCase()];
+        if (k !== undefined) keys[k] = 0;
+      };
+
+      const canvas = document.getElementById("chip8-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function beep() {
+        if (!chip8AudioCtx) return;
+        try {
+          const osc = chip8AudioCtx.createOscillator();
+          const gain = chip8AudioCtx.createGain();
+          osc.type = "square";
+          osc.frequency.value = 440;
+          gain.gain.value = 0.04;
+          osc.connect(gain);
+          gain.connect(chip8AudioCtx.destination);
+          osc.start();
+          osc.stop(chip8AudioCtx.currentTime + 0.05);
+        } catch (_) {}
+      }
+
+      function step() {
+        if (waitingKeyReg >= 0) return;
+        const op = (mem[pc] << 8) | mem[pc + 1];
+        pc = (pc + 2) & 0xfff;
+        const nnn = op & 0x0fff;
+        const n = op & 0x000f;
+        const x = (op >> 8) & 0x0f;
+        const y = (op >> 4) & 0x0f;
+        const kk = op & 0x00ff;
+
+        switch (op & 0xf000) {
+          case 0x0000:
+            if (op === 0x00E0) gfx.fill(0);
+            else if (op === 0x00EE && sp > 0) pc = stack[--sp];
+            break;
+          case 0x1000: pc = nnn; break;
+          case 0x2000: stack[sp++] = pc; pc = nnn; break;
+          case 0x3000: if (V[x] === kk) pc += 2; break;
+          case 0x4000: if (V[x] !== kk) pc += 2; break;
+          case 0x5000: if (V[x] === V[y]) pc += 2; break;
+          case 0x6000: V[x] = kk; break;
+          case 0x7000: V[x] = (V[x] + kk) & 0xff; break;
+          case 0x8000:
+            if (n === 0) V[x] = V[y];
+            else if (n === 1) V[x] |= V[y];
+            else if (n === 2) V[x] &= V[y];
+            else if (n === 3) V[x] ^= V[y];
+            else if (n === 4) { const s = V[x] + V[y]; V[15] = s > 255 ? 1 : 0; V[x] = s & 0xff; }
+            else if (n === 5) { V[15] = V[x] >= V[y] ? 1 : 0; V[x] = (V[x] - V[y]) & 0xff; }
+            else if (n === 6) { V[15] = V[x] & 1; V[x] >>= 1; }
+            else if (n === 7) { V[15] = V[y] >= V[x] ? 1 : 0; V[x] = (V[y] - V[x]) & 0xff; }
+            else if (n === 0xE) { V[15] = (V[x] >> 7) & 1; V[x] = (V[x] << 1) & 0xff; }
+            break;
+          case 0x9000: if (V[x] !== V[y]) pc += 2; break;
+          case 0xA000: I = nnn; break;
+          case 0xB000: pc = (nnn + V[0]) & 0xfff; break;
+          case 0xC000: V[x] = Math.floor(Math.random() * 256) & kk; break;
+          case 0xD000: {
+            const px = V[x] % 64, py = V[y] % 32;
+            V[15] = 0;
+            for (let row = 0; row < n; row++) {
+              const sprite = mem[I + row];
+              const dy = py + row;
+              if (dy >= 32) break;
+              for (let col = 0; col < 8; col++) {
+                if ((sprite & (0x80 >> col)) !== 0) {
+                  const dx = px + col;
+                  if (dx >= 64) break;
+                  const idx = dy * 64 + dx;
+                  if (gfx[idx] === 1) V[15] = 1;
+                  gfx[idx] ^= 1;
+                }
+              }
+            }
+            break;
+          }
+          case 0xE000:
+            if (kk === 0x9E && keys[V[x] & 0xf]) pc += 2;
+            else if (kk === 0xA1 && !keys[V[x] & 0xf]) pc += 2;
+            break;
+          case 0xF000:
+            if (kk === 0x07) V[x] = dt;
+            else if (kk === 0x0A) waitingKeyReg = x;
+            else if (kk === 0x15) dt = V[x];
+            else if (kk === 0x18) { st = V[x]; if (st > 0) beep(); }
+            else if (kk === 0x1E) I = (I + V[x]) & 0xfff;
+            else if (kk === 0x29) I = 0x50 + (V[x] & 0xf) * 5;
+            else if (kk === 0x33) {
+              mem[I] = Math.floor(V[x] / 100);
+              mem[I + 1] = Math.floor((V[x] % 100) / 10);
+              mem[I + 2] = V[x] % 10;
+            } else if (kk === 0x55) {
+              for (let i = 0; i <= x; i++) mem[I + i] = V[i];
+            } else if (kk === 0x65) {
+              for (let i = 0; i <= x; i++) V[i] = mem[I + i];
+            }
+            break;
+        }
+      }
+
+      function frame() {
+        for (let i = 0; i < 10; i++) step();
+        if (dt > 0) dt--;
+        if (st > 0) st--;
+
+        ctx.fillStyle = "#04110b";
+        ctx.fillRect(0, 0, 64, 32);
+        ctx.fillStyle = "#34d399";
+        for (let y = 0; y < 32; y++) {
+          for (let x = 0; x < 64; x++) {
+            if (gfx[y * 64 + x]) ctx.fillRect(x, y, 1, 1);
+          }
+        }
+        chip8Raf = requestAnimationFrame(frame);
+      }
+      chip8Raf = requestAnimationFrame(frame);
+    }
+
+    const VALID_ROM_EXTS = new Set(Object.keys(EXT_TO_CORE).concat(["zip", "7z", "iso", "cue", "bin", "chd", "pbp"]));
+
+    function makeDeviceRomId(file, customRelPath) {
+      const rel = customRelPath || file.webkitRelativePath || file.name;
+      return rel + "::" + file.size;
+    }
+
+    async function saveFileToDeviceLibrary(file, customRelPath) {
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!VALID_ROM_EXTS.has(ext)) return null;
+      const core = detectCoreFromName(file.name) || selectedCore;
+      const relPath = customRelPath || file.webkitRelativePath || file.name;
+      const buf = await file.arrayBuffer();
+      const id = makeDeviceRomId(file, relPath);
+      const meta = {
+        id: id,
+        name: file.name,
+        relPath: relPath,
+        core: core,
+        size: file.size,
+        updatedAt: Date.now()
+      };
+      await idbPutPair("rom_meta", "rom_data", meta, buf);
+      return meta;
+    }
+
+    async function launchFromDeviceMeta(meta) {
+      const rec = await idbGet("rom_data", meta.id);
+      if (!rec || !rec.buffer) {
+        showError("Jeu introuvable dans la mémoire de l'appareil. Réimportez-le.");
+        return;
+      }
+      const core = meta.core || selectedCore;
+      if (core === "chip8_offline") {
+        launchChip8(new Uint8Array(rec.buffer), meta.name);
+        return;
+      }
+      if (activeBlobUrl) {
+        try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
+      }
+      activeBlobUrl = URL.createObjectURL(new Blob([rec.buffer]));
+      launchEmulatorJS(activeBlobUrl, meta.name, core);
+    }
+
+    async function collectEntriesFromDirHandle(dirHandle, prefix) {
+      const collected = [];
+      for await (const [name, handle] of dirHandle.entries()) {
+        if (name.startsWith(".")) continue;
+        const rel = prefix ? prefix + "/" + name : name;
+        if (handle.kind === "directory") {
+          const sub = await collectEntriesFromDirHandle(handle, rel);
+          collected.push(...sub);
+        } else if (handle.kind === "file") {
+          const ext = (name.split(".").pop() || "").toLowerCase();
+          if (VALID_ROM_EXTS.has(ext)) {
+            const file = await handle.getFile();
+            collected.push({ file: file, relPath: rel });
+          }
+        }
+      }
+      return collected;
+    }
+
+    async function syncRomEntries(entries, folderName, launchIfSingle) {
+      if (!entries || entries.length === 0) {
+        showError("Aucun fichier ROM compatible trouvé dans ce dossier.");
+        return;
+      }
+      statusBox.style.display = "none";
+      await requestPersistentStorage();
+
+      let existingIds = new Set();
+      try {
+        const metas = await idbGetAll("rom_meta");
+        metas.forEach((m) => existingIds.add(m.id));
+      } catch (_) {}
+
+      const toImport = [];
+      let skipped = 0;
+      for (const item of entries) {
+        const id = makeDeviceRomId(item.file, item.relPath);
+        if (existingIds.has(id)) {
+          skipped++;
+        } else {
+          toImport.push(item);
+        }
+      }
+
+      if (folderName) {
+        try { await idbSetAppMeta("rom_dir_name", folderName); } catch (_) {}
+      }
+
+      const progressEl = document.getElementById("import-progress");
+      progressEl.style.display = "block";
+      let imported = 0;
+      let firstMeta = null;
+
+      for (const item of toImport) {
+        imported++;
+        progressEl.textContent = "Nouveaux jeux : " + imported + " / " + toImport.length + " (" + item.file.name + ")";
+        try {
+          const meta = await saveFileToDeviceLibrary(item.file, item.relPath);
+          if (!firstMeta) firstMeta = meta;
+        } catch (_) {}
+      }
+
+      if (toImport.length === 0) {
+        progressEl.textContent = "Dossier à jour : aucun nouveau jeu (" + skipped + " déjà mémorisé(s)).";
+      } else {
+        progressEl.textContent = toImport.length + " nouveau(x) jeu(x) ajouté(s), " + skipped + " déjà à jour !";
+      }
+
+      if (typeof window.__refreshUnifiedLibrary === "function") {
+        await window.__refreshUnifiedLibrary();
+      }
+
+      if (launchIfSingle && entries.length === 1) {
+        if (!firstMeta) {
+          const singleId = makeDeviceRomId(entries[0].file, entries[0].relPath);
+          firstMeta = await idbGet("rom_meta", singleId);
+        }
+        if (firstMeta) await launchFromDeviceMeta(firstMeta);
+      }
+    }
+
+    async function handleSingleOrMultiFiles(fileList, launchIfSingle, isFolder) {
+      const files = Array.from(fileList || []).filter((f) => {
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        return VALID_ROM_EXTS.has(ext);
+      });
+      const entries = files.map((f) => ({ file: f, relPath: f.webkitRelativePath || f.name }));
+      let folderName = null;
+      if (isFolder && files.length > 0 && files[0].webkitRelativePath) {
+        folderName = files[0].webkitRelativePath.split("/")[0] || null;
+      }
+      await syncRomEntries(entries, folderName, launchIfSingle);
+    }
+
+    async function pickAndSyncRomDirectory(preferExistingHandle) {
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          let dirHandle = null;
+          if (preferExistingHandle) {
+            dirHandle = await idbGetAppMeta("rom_dir_handle");
+          }
+          if (dirHandle) {
+            let perm = await dirHandle.queryPermission({ mode: "read" });
+            if (perm !== "granted") {
+              perm = await dirHandle.requestPermission({ mode: "read" });
+            }
+            if (perm !== "granted") dirHandle = null;
+          }
+          if (!dirHandle) {
+            dirHandle = await window.showDirectoryPicker({ mode: "read" });
+            await idbSetAppMeta("rom_dir_handle", dirHandle);
+          }
+          const entries = await collectEntriesFromDirHandle(dirHandle, dirHandle.name);
+          await syncRomEntries(entries, dirHandle.name, false);
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      // Safari iPadOS : ouvre le sélecteur de dossier système (webkitdirectory) en 1 tap
+      document.getElementById("rom-dir-input").click();
+    }
+
+    document.getElementById("btn-choose-rom-dir").addEventListener("click", () => {
+      pickAndSyncRomDirectory(false);
+    });
+
+    document.getElementById("rom-dir-input").addEventListener("change", async (e) => {
+      await handleSingleOrMultiFiles(e.target.files, false, true);
+      e.target.value = "";
+    });
+
+    document.getElementById("rom-files-input").addEventListener("change", async (e) => {
+      const files = e.target.files;
+      await handleSingleOrMultiFiles(files, files && files.length === 1, false);
+      e.target.value = "";
+    });
+
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+    dz.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dz.classList.remove("drag");
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        await handleSingleOrMultiFiles(e.dataTransfer.files, e.dataTransfer.files.length === 1, false);
+      }
+    });
+
+    document.getElementById("btn-chip8-demo").addEventListener("click", () => {
+      launchChip8(createChip8DemoRom(), "Raquette Demo");
+    });
+
+    document.getElementById("btn-back").addEventListener("click", async () => {
+      if (autoSaveEnabled && emulatorReady) {
+        await performSave(0, true);
+      }
+      if (hasPythonServer && location.protocol.startsWith("http")) {
+        try {
+          const ping = await fetchWithTimeout("/api/health", { method: "GET" }, 1200);
+          if (!ping.ok) throw new Error("offline");
+        } catch (_) {
+          showPlayerToast("Python3 IDE est en veille : ouvrez-le 1 seconde puis recliquez Retour.", 3500);
+          return;
+        }
+      }
+      if (chip8Raf) cancelAnimationFrame(chip8Raf);
+      releaseAllPadInputs();
+      exitPlayingMode();
+      location.reload();
+    });
+
+    // Bibliothèque unifiée (Appareil IndexedDB + serveur rom/ + statique rom/roms.json) et Sauvegardes
+    (function setupLibraryAndSaves() {
+      const romListEl = document.getElementById("local-roms");
+      const romEmptyEl = document.getElementById("local-roms-empty");
+      const romFiltersEl = document.getElementById("rom-filters");
+      const romSearchEl = document.getElementById("rom-search");
+      const romCountLabel = document.getElementById("rom-count-label");
+      const folderSyncStatusEl = document.getElementById("folder-sync-status");
+      const refreshRomsBtn = document.getElementById("btn-refresh-roms");
+      const clearRomsBtn = document.getElementById("btn-clear-roms");
+      const savesListEl = document.getElementById("saves-list");
+      const savesEmptyEl = document.getElementById("saves-empty");
+      const savesQuotaBadge = document.getElementById("saves-quota-badge");
+      const importSaveInput = document.getElementById("import-save-input");
+
+      let allRoms = [];
+      let activeFilter = "all";
+
+      function formatSizeBytes(bytes) {
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " Mo";
+        return Math.max(1, Math.round(bytes / 1024)) + " Ko";
+      }
+
+      async function updateFolderSyncStatus() {
+        if (!folderSyncStatusEl) return;
+        let savedFolderName = null;
+        try { savedFolderName = await idbGetAppMeta("rom_dir_name"); } catch (_) {}
+        if (hasPythonServer) {
+          folderSyncStatusEl.textContent = "Dossier serveur rom/ scanné automatiquement à chaque ouverture.";
+        } else if (typeof window.showDirectoryPicker === "function") {
+          folderSyncStatusEl.textContent = savedFolderName
+            ? "Dossier lié : '" + savedFolderName + "' (actualisation auto au lancement si autorisée)."
+            : "Aucun dossier lié : cliquez 'Choisir le dossier ROM' pour activer l'actualisation.";
+        } else {
+          folderSyncStatusEl.textContent = savedFolderName
+            ? "Dernier dossier : '" + savedFolderName + "' — Touchez '↻ Actualiser le dossier' pour scanner les nouveaux jeux ajoutés (restriction Safari iPad : 1 tap requis)."
+            : "Astuce iPad : choisissez votre dossier ROM une fois, puis utilisez '↻ Actualiser le dossier' quand vous ajoutez de nouveaux jeux.";
+        }
+      }
+
+      function renderRomFilters() {
+        romFiltersEl.innerHTML = "";
+        const counts = new Map();
+        allRoms.forEach((r) => {
+          const key = r.core || "autre";
+          counts.set(key, (counts.get(key) || 0) + 1);
+        });
+        const pills = [{ id: "all", label: "Toutes (" + allRoms.length + ")" }];
+        Array.from(counts.keys()).sort().forEach((k) => {
+          pills.push({ id: k, label: k.toUpperCase() + " (" + counts.get(k) + ")" });
+        });
+        pills.forEach((p) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-pill" + (activeFilter === p.id ? " active" : "");
+          btn.textContent = p.label;
+          btn.addEventListener("click", () => {
+            activeFilter = p.id;
+            renderRomFilters();
+            renderRomItems();
+          });
+          romFiltersEl.appendChild(btn);
+        });
+      }
+
+      function renderRomItems() {
+        const query = (romSearchEl.value || "").trim().toLowerCase();
+        const filtered = allRoms.filter((r) => {
+          const coreKey = r.core || "autre";
+          if (activeFilter !== "all" && coreKey !== activeFilter) return false;
+          if (query && !r.name.toLowerCase().includes(query)) return false;
+          return true;
+        });
+
+        romCountLabel.textContent = String(allRoms.length);
+        romListEl.innerHTML = "";
+        romEmptyEl.style.display = allRoms.length === 0 ? "block" : "none";
+        if (allRoms.length > 0 && filtered.length === 0) {
+          const msg = document.createElement("p");
+          msg.className = "hint";
+          msg.textContent = "Aucun jeu ne correspond à cette recherche.";
+          romListEl.appendChild(msg);
+          return;
+        }
+
+        filtered.forEach((rom) => {
+          const row = document.createElement("div");
+          row.className = "rom-item";
+
+          const info = document.createElement("div");
+          info.style.flex = "1 1 auto";
+          info.style.minWidth = "0";
+          const title = document.createElement("strong");
+          title.textContent = rom.name;
+          title.style.display = "block";
+          title.style.overflow = "hidden";
+          title.style.textOverflow = "ellipsis";
+          title.style.whiteSpace = "nowrap";
+          const meta = document.createElement("small");
+          meta.textContent = (rom.core || "manuel") + " • " + formatSizeBytes(rom.sizeBytes) + " • " + rom.sourceLabel;
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const actions = document.createElement("div");
+          actions.style.display = "flex";
+          actions.style.alignItems = "center";
+          actions.style.gap = "6px";
+
+          if (rom.source === "device") {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "mini-danger";
+            delBtn.textContent = "✕";
+            delBtn.title = "Retirer de la mémoire de l'appareil";
+            delBtn.addEventListener("click", async (ev) => {
+              ev.stopPropagation();
+              await idbDeletePair("rom_meta", "rom_data", rom.id);
+              loadRomLibrary();
+            });
+            actions.appendChild(delBtn);
+          }
+
+          const playSpan = document.createElement("span");
+          playSpan.textContent = "▶";
+          actions.appendChild(playSpan);
+
+          row.appendChild(info);
+          row.appendChild(actions);
+          row.addEventListener("click", async () => {
+            if (rom.source === "device") {
+              await launchFromDeviceMeta(rom.rawMeta);
+              return;
+            }
+            const core = rom.core || selectedCore;
+            if (core === "chip8_offline") {
+              const resp = await fetch(rom.url);
+              const buf = new Uint8Array(await resp.arrayBuffer());
+              launchChip8(buf, rom.name);
+            } else {
+              launchEmulatorJS(rom.url, rom.name, core);
+            }
+          });
+          romListEl.appendChild(row);
+        });
+      }
+
+      async function loadRomLibrary() {
+        const combined = [];
+        try {
+          const deviceMetas = await idbGetAll("rom_meta");
+          deviceMetas.forEach((m) => {
+            combined.push({
+              id: m.id,
+              name: m.name,
+              core: m.core || detectCoreFromName(m.name),
+              sizeBytes: m.size || 0,
+              source: "device",
+              sourceLabel: "Appareil",
+              rawMeta: m
+            });
+          });
+        } catch (_) {}
+
+        const canCheckPythonApi = location.protocol.startsWith("http") && !location.hostname.endsWith(".github.io");
+        if (canCheckPythonApi) {
+          try {
+            const r = await fetchWithTimeout("/api/roms", {}, 1500);
+            if (r.ok) {
+              const data = await r.json();
+              hasPythonServer = true;
+              if (Array.isArray(data.roms)) {
+                data.roms.forEach((rom) => {
+                  combined.push({
+                    id: "srv_" + rom.url,
+                    name: rom.name,
+                    core: rom.core || detectCoreFromName(rom.name),
+                    sizeBytes: (rom.size_kb || 1) * 1024,
+                    url: rom.url,
+                    source: "server",
+                    sourceLabel: "Dossier /rom"
+                  });
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (location.protocol.startsWith("http")) {
+          try {
+            const sr = await fetchWithTimeout("rom/roms.json", {}, 1500);
+            if (sr.ok) {
+              const list = await sr.json();
+              if (Array.isArray(list)) {
+                list.forEach((rom) => {
+                  combined.push({
+                    id: "static_" + (rom.url || rom.name),
+                    name: rom.name,
+                    core: rom.core || detectCoreFromName(rom.name),
+                    sizeBytes: (rom.size_kb || 1) * 1024,
+                    url: rom.url || ("rom/" + encodeURIComponent(rom.name)),
+                    source: "static",
+                    sourceLabel: "GitHub /rom"
+                  });
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
+        combined.sort((a, b) => a.name.localeCompare(b.name));
+        allRoms = combined;
+        renderRomFilters();
+        renderRomItems();
+        await updateFolderSyncStatus();
+      }
+
+      async function tryAutoSyncDirectoryOnStartup() {
+        if (typeof window.showDirectoryPicker !== "function") return;
+        try {
+          const dirHandle = await idbGetAppMeta("rom_dir_handle");
+          if (!dirHandle) return;
+          const perm = await dirHandle.queryPermission({ mode: "read" });
+          if (perm === "granted") {
+            const entries = await collectEntriesFromDirHandle(dirHandle, dirHandle.name);
+            await syncRomEntries(entries, dirHandle.name, false);
+          }
+        } catch (_) {}
+      }
+
+      async function loadSavesSummary() {
+        const byId = new Map();
+        try {
+          const deviceSaves = await idbGetAll("save_meta");
+          deviceSaves.forEach((s) => {
+            byId.set(s.id, {
+              id: s.id,
+              gameKey: s.gameKey,
+              name: s.name,
+              core: s.core,
+              slot: s.slot,
+              size_bytes: s.size || 0,
+              source: "device"
+            });
+          });
+        } catch (_) {}
+
+        if (location.protocol.startsWith("http") && !location.hostname.endsWith(".github.io")) {
+          try {
+            const r = await fetchWithTimeout("/api/saves", {}, 1500);
+            if (r.ok) {
+              const data = await r.json();
+              hasPythonServer = true;
+              (data.saves || []).forEach((s) => {
+                if (!byId.has(s.id)) {
+                  byId.set(s.id, {
+                    id: s.id,
+                    gameKey: s.game,
+                    name: s.name || s.game,
+                    core: s.core || "",
+                    slot: s.slot,
+                    size_bytes: s.size_bytes || 0,
+                    source: "server"
+                  });
+                } else {
+                  byId.get(s.id).alsoServer = true;
+                }
+              });
+            }
+          } catch (_) {}
+        }
+
+        const saves = Array.from(byId.values()).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        let totalBytes = 0;
+        saves.forEach((s) => { totalBytes += s.size_bytes || 0; });
+        savesQuotaBadge.textContent = (totalBytes / (1024 * 1024)).toFixed(1) + " Mo utilisés (sans limite)";
+        savesListEl.innerHTML = "";
+        savesEmptyEl.style.display = saves.length === 0 ? "block" : "none";
+
+        saves.forEach((s) => {
+          const row = document.createElement("div");
+          row.className = "save-row";
+          const info = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = (s.name || s.gameKey) + " — " + slotLabel(s.slot);
+          const meta = document.createElement("small");
+          meta.textContent = (s.core || "emu") + " • " + formatSizeBytes(s.size_bytes || 0) + (s.source === "device" ? " • Appareil" : " • Serveur");
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const btns = document.createElement("div");
+          btns.style.display = "flex";
+          btns.style.gap = "6px";
+
+          const expBtn = document.createElement("button");
+          expBtn.type = "button";
+          expBtn.className = "mini-btn";
+          expBtn.textContent = "Exporter";
+          expBtn.addEventListener("click", async () => {
+            let bytes = null;
+            if (s.source === "device") {
+              const rec = await idbGet("save_data", s.id);
+              if (rec && rec.buffer) bytes = rec.buffer;
+            }
+            if (!bytes && hasPythonServer) {
+              const resp = await fetch("/api/saves/file?game=" + encodeURIComponent(s.gameKey) + "&slot=" + s.slot);
+              if (resp.ok) bytes = await resp.arrayBuffer();
+            }
+            if (!bytes) return;
+            const safe = (s.name || "save").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 48);
+            const fname = safe + "__core-" + (s.core || "emu") + "__slot" + s.slot + ".state";
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+            a.download = fname;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-danger";
+          delBtn.textContent = "Supprimer";
+          delBtn.addEventListener("click", async () => {
+            if (s.source === "device") {
+              await idbDeletePair("save_meta", "save_data", s.id);
+            }
+            if (hasPythonServer) {
+              await fetch("/api/saves/file?id=" + encodeURIComponent(s.id), { method: "DELETE" }).catch(() => {});
+            }
+            loadSavesSummary();
+          });
+
+          btns.appendChild(expBtn);
+          btns.appendChild(delBtn);
+          row.appendChild(info);
+          row.appendChild(btns);
+          savesListEl.appendChild(row);
+        });
+      }
+
+      importSaveInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const m = file.name.match(/^(.*?)__core-([^_]+)__slot(\d+)\.state$/i);
+        const rawName = m ? m[1].replace(/_/g, " ") : file.name.replace(/\.(state|sav)$/i, "");
+        const core = m ? m[2] : selectedCore;
+        const slot = m ? parseInt(m[3], 10) : 1;
+        const gameKey = makeGameSaveKey(rawName, core);
+        const saveId = gameKey + "__slot" + slot;
+        const buf = await file.arrayBuffer();
+        await idbPutPair(
+          "save_meta",
+          "save_data",
+          { id: saveId, gameKey: gameKey, name: rawName, core: core, slot: slot, size: buf.byteLength, updatedAt: Date.now() },
+          buf
+        );
+        e.target.value = "";
+        loadSavesSummary();
+      });
+
+      clearRomsBtn.addEventListener("click", async () => {
+        await idbClearStores(["rom_meta", "rom_data"]);
+        loadRomLibrary();
+      });
+
+      romSearchEl.addEventListener("input", renderRomItems);
+      refreshRomsBtn.addEventListener("click", async () => {
+        if (hasPythonServer) {
+          await loadRomLibrary();
+          await loadSavesSummary();
+        } else {
+          await pickAndSyncRomDirectory(true);
+        }
+      });
+
+      window.__refreshUnifiedLibrary = async () => {
+        await loadRomLibrary();
+        await loadSavesSummary();
+      };
+
+      loadRomLibrary().then(() => tryAutoSyncDirectoryOnStartup());
+      loadSavesSummary();
+    })();
+  </script>
+</body>
+</html>
