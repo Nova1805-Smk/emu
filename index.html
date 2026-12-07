@@ -10,16 +10,14 @@
   <title>RetroPad — Émulateur multiconsoles iPad</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131b33;
-      --panel-2: #1a2444;
-      --border: #2a3868;
-      --text: #eef2ff;
-      --muted: #9aa7cc;
-      --accent: #5b8cff;
+      --bg: #07090f;
+      --panel: #111524;
+      --panel-2: #181e32;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
       --accent-2: #22d3ee;
-      --ok: #34d399;
-      --warn: #fbbf24;
       --danger: #f87171;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -31,9 +29,9 @@
     html, body {
       margin: 0; padding: 0;
       min-height: 100%;
-      background: radial-gradient(circle at top, #172247 0%, var(--bg) 60%);
+      background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       touch-action: manipulation;
     }
     html.playing, body.playing {
@@ -49,200 +47,470 @@
       user-select: none;
       -webkit-touch-callout: none;
     }
+    input[type="file"] { display: none; }
+
     .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
     }
-    header {
+
+    /* Topbar Netflix / YouTube */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      letter-spacing: -0.02em;
-    }
-    .brand p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    .badges {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .badge {
-      font-size: 0.78rem;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .badge.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
-    .badge.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.4); }
-
-    .card {
-      background: rgba(19, 27, 51, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-    }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1.02rem;
-      color: #dbeafe;
-    }
-    .console-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 8px;
-    }
-    .console-btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 10px;
-      text-align: left;
-      cursor: pointer;
-      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .console-btn:active { transform: scale(0.98); }
-    .console-btn.active {
-      border-color: var(--accent-2);
-      background: linear-gradient(135deg, rgba(91, 140, 255, 0.28), rgba(34, 211, 238, 0.18));
-      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
-    }
-    .console-btn .name { display: block; font-weight: 650; font-size: 0.9rem; }
-    .console-btn .exts { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
+      padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+      background: rgba(7, 9, 15, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
-    .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      margin-right: 4px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444, #3b82f6);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.7);
+    }
+    .rom-search {
+      flex: 1 1 180px;
+      min-width: 140px;
+      max-width: 380px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
       color: var(--text);
-      border-radius: 12px;
-      padding: 13px 18px;
-      font-size: 0.95rem;
-      font-weight: 600;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .rom-search:focus {
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.11);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-left: auto;
+    }
+    .nav-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.83rem;
+      font-weight: 650;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
+      gap: 6px;
+      white-space: nowrap;
     }
-    .btn.primary {
-      background: linear-gradient(135deg, var(--accent), #3b82f6);
-      border-color: transparent;
-      color: #fff;
+    .nav-btn.primary {
+      background: #fff;
+      color: #090d16;
+      border-color: #fff;
     }
-    .btn.teal {
-      background: linear-gradient(135deg, #0891b2, #0d9488);
-      border-color: transparent;
-      color: #fff;
-    }
-    .btn:active { transform: scale(0.98); }
-    input[type="file"] { display: none; }
-
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      text-align: center;
-      background: rgba(11, 16, 32, 0.45);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .dropzone.drag {
-      border-color: var(--accent-2);
-      background: rgba(34, 211, 238, 0.1);
-    }
-    .hint {
+    .nav-btn:active { transform: scale(0.97); }
+    .core-select {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
       color: var(--muted);
-      font-size: 0.85rem;
-      line-height: 1.45;
-      margin: 10px 0 0;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      max-width: 145px;
+      cursor: pointer;
     }
-    .rom-toolbar {
+
+    #import-progress {
+      display: none;
+      margin: 10px 18px 0;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #bfdbfe;
+      font-size: 0.84rem;
+    }
+    #status-box {
+      display: none;
+      margin: 10px 18px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+      font-size: 0.86rem;
+    }
+
+    /* Hero PlayStation / Netflix */
+    .hero-stage {
+      position: relative;
+      min-height: 310px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at 70% 25%, rgba(59, 130, 246, 0.25), #07090f 65%);
+    }
+    .hero-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      filter: blur(4px) saturate(1.15);
+      transform: scale(1.06);
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+    .hero-bg-img.loaded { opacity: 0.48; }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, #07090f 10%, rgba(7, 9, 15, 0.72) 52%, rgba(7, 9, 15, 0.35) 100%),
+        linear-gradient(180deg, rgba(7, 9, 15, 0.25) 0%, rgba(7, 9, 15, 0.88) 85%, #07090f 100%);
+      pointer-events: none;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 20px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      margin-bottom: 10px;
+      gap: 22px;
     }
-    .rom-search {
-      flex: 1 1 200px;
+    .hero-disc {
+      width: 132px;
+      height: 156px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #141a2e;
+      position: relative;
+    }
+    .hero-info {
+      flex: 1 1 280px;
       min-width: 0;
-      padding: 9px 12px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      font-weight: 650;
+    }
+    .hero-tag {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .hero-title {
+      margin: 0 0 14px;
+      font-size: clamp(1.45rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+      word-break: break-word;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .play-hero-btn {
+      appearance: none;
+      border: none;
+      background: #fff;
+      color: #090d16;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(11, 16, 32, 0.75);
-      color: var(--text);
-      font-size: 0.9rem;
+      padding: 12px 26px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    .play-hero-btn:active { transform: scale(0.97); }
+    .ghost-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.88rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    /* Flux Netflix / YouTube */
+    .feed-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
     }
     .rom-filters {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
     }
+    .rom-filters::-webkit-scrollbar { display: none; }
     .filter-pill {
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 0.78rem;
-      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 650;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .filter-pill.active {
-      border-color: var(--accent-2);
-      color: #fff;
-      background: rgba(34, 211, 238, 0.2);
+      background: #fff;
+      color: #090d16;
+      border-color: #fff;
     }
-    .rom-list {
+
+    .shelf-section {
+      margin-bottom: 24px;
+    }
+    .shelf-title {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 750;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .shelf-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+    }
+    .shelf-row::-webkit-scrollbar { height: 6px; }
+    .shelf-row::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+    .shelf-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 14px;
     }
-    .rom-item {
+
+    /* Carte Disquette / Cartouche */
+    .game-card {
+      width: 168px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      border-radius: 14px;
+      background: #121726;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      overflow: hidden;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
+      flex-direction: column;
       cursor: pointer;
-      text-align: left;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .rom-item small { color: var(--muted); display: block; }
-    .saves-header {
+    .shelf-grid .game-card { width: 100%; }
+    .game-card.selected {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28);
+      transform: translateY(-2px);
+    }
+    .game-card:active { transform: scale(0.98); }
+
+    .disc-visual {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(155deg, #1e293b, #0f172a);
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 10px;
+    }
+    .disc-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px 10px 6px 6px;
+      background: linear-gradient(160deg, var(--cart-c1, #27324f), var(--cart-c2, #151b2e));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 6px 14px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .disc-shell::before {
+      content: "";
+      height: 7px;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.16) 0 6px, transparent 6px 10px);
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+    .disc-label {
+      flex: 1;
+      margin: 5px 6px 6px;
+      border-radius: 6px;
+      background: rgba(7, 10, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .disc-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .disc-art.loaded { opacity: 1; }
+    .disc-fallback-sys {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cart-accent, #60a5fa);
+      margin-bottom: 3px;
+    }
+    .disc-fallback-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-body {
+      padding: 9px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .card-play-btn {
+      margin-top: auto;
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .game-card.selected .card-play-btn,
+    .card-play-btn:active {
+      background: #fff;
+      color: #090d16;
+    }
+
+    /* Mini barre sauvegardes discrète tout en bas */
+    .saves-footer {
+      max-width: 1240px;
+      margin: 28px auto 0;
+      padding: 0 18px;
+    }
+    .saves-mini {
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      color: #64748b;
+    }
+    .saves-mini summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .saves-mini summary::-webkit-details-marker { display: none; }
+    .saves-drawer-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .saves-drawer-top {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .saves-list {
       display: flex;
@@ -254,35 +522,23 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      font-size: 0.84rem;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.8rem;
+      color: #cbd5e1;
     }
     .save-row small { color: var(--muted); display: block; }
     .mini-danger {
       appearance: none;
-      border: 1px solid rgba(248, 113, 113, 0.45);
-      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.12);
       color: #fecaca;
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 0.78rem;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
-    }
-
-    #status-box {
-      display: none;
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(248, 113, 113, 0.14);
-      border: 1px solid rgba(248, 113, 113, 0.45);
-      color: #fecaca;
-      font-size: 0.9rem;
-      line-height: 1.4;
     }
 
     /* Zone de jeu plein ecran */
@@ -746,78 +1002,60 @@
 </head>
 <body>
   <div class="wrap">
-    <header>
+    <header class="topbar">
       <div class="brand">
-        <h1>RetroPad — Émulateur multiconsoles</h1>
-        <p>Conçu pour iPad (GitHub Pages, Safari PWA, ou serveur Python local)</p>
+        <span class="brand-dot"></span>
+        <span>RetroPad</span>
       </div>
-      <div class="badges">
-        <span id="net-badge" class="badge">Vérification du réseau...</span>
-        <span id="proto-badge" class="badge">Mode</span>
+      <input id="rom-search" class="rom-search" type="search" placeholder="Rechercher un jeu..." />
+      <div class="topbar-actions">
+        <label class="nav-btn primary" for="rom-files-input">Choisir fichier ROM</label>
+        <input id="rom-files-input" type="file" multiple />
+        <button id="btn-choose-rom-dir" class="nav-btn" type="button">Dossier ROM</button>
+        <input id="rom-dir-input" type="file" webkitdirectory directory multiple />
+        <button id="btn-refresh-roms" class="nav-btn" type="button" title="Actualiser le dossier">↻</button>
+        <select id="fallback-core-select" class="core-select" aria-label="Console par défaut"></select>
+        <button id="btn-chip8-demo" class="nav-btn" type="button">Démo</button>
       </div>
     </header>
 
-    <section class="card">
-      <h2>1. Choisir une console (détectée automatiquement selon le fichier)</h2>
-      <div id="console-grid" class="console-grid"></div>
-    </section>
+    <div id="import-progress"></div>
+    <div id="status-box"></div>
 
-    <section class="card">
-      <h2>2. Importer votre dossier ROM ou charger un jeu (mémorisé sur l'appareil)</h2>
-      <div id="dropzone" class="dropzone">
-        <div class="actions" style="justify-content:center;">
-          <button id="btn-choose-rom-dir" class="btn primary" type="button">Choisir le dossier ROM</button>
-          <input id="rom-dir-input" type="file" webkitdirectory directory multiple />
-          <label class="btn" for="rom-files-input">Ajouter des fichiers ROM</label>
-          <input id="rom-files-input" type="file" multiple />
-          <button id="btn-chip8-demo" class="btn teal" type="button">Jouer sans ROM (CHIP-8 hors ligne)</button>
-        </div>
-        <div id="import-progress" class="hint" style="display:none;"></div>
-        <p class="hint">
-          Formats : <code>.nes</code>, <code>.sfc</code>, <code>.smc</code>, <code>.gb</code>, <code>.gbc</code>, <code>.gba</code>,
-          <code>.n64</code>, <code>.z64</code>, <code>.nds</code>, <code>.md</code>, <code>.gen</code>, <code>.sms</code>,
-          <code>.gg</code>, <code>.pce</code>, <code>.a26</code>, <code>.ch8</code>, <code>.zip</code>, <code>.iso</code>, <code>.cue</code>...
-          <br />
-          Les jeux choisis sont enregistrés dans la mémoire de l'iPad (sans limite de taille imposée) pour rejouer sans tout réimporter.
-          Sur iPad, touchez <strong>Partager &rarr; Sur l'écran d'accueil</strong> dans Safari pour jouer en plein écran sans barre d'adresse.
-        </p>
-      </div>
-      <div id="status-box"></div>
-    </section>
-
-    <section id="local-roms-card" class="card">
-      <div class="saves-header">
-        <h2 style="margin:0;">Bibliothèque de jeux (<span id="rom-count-label">0</span>)</h2>
-        <div class="actions">
-          <button id="btn-refresh-roms" class="mini-btn" type="button">↻ Actualiser le dossier</button>
-          <button id="btn-clear-roms" class="mini-danger" type="button">Vider la mémoire ROM</button>
+    <section id="hero-stage" class="hero-stage">
+      <img id="hero-bg-img" class="hero-bg-img" alt="" />
+      <div class="hero-scrim"></div>
+      <div class="hero-content">
+        <div id="hero-disc" class="hero-disc"></div>
+        <div class="hero-info">
+          <div id="hero-meta" class="hero-meta"></div>
+          <h1 id="hero-title" class="hero-title">RetroPad</h1>
+          <div id="hero-actions" class="hero-actions"></div>
         </div>
       </div>
-      <div id="folder-sync-status" class="hint" style="margin:0 0 10px;"></div>
-      <div class="rom-toolbar">
-        <input id="rom-search" class="rom-search" type="search" placeholder="Rechercher un jeu..." />
-      </div>
+    </section>
+
+    <main class="feed-wrap">
       <div id="rom-filters" class="rom-filters"></div>
-      <div id="local-roms" class="rom-list"></div>
-      <div id="local-roms-empty" class="hint" style="display:none;">
-        Aucun jeu mémorisé pour l'instant. Au premier lancement, touchez <strong>Choisir le dossier ROM</strong> (iPadOS 18.4+) ou <strong>Ajouter des fichiers ROM</strong> pour importer vos jeux une fois pour toutes.
-      </div>
-    </section>
+      <div id="local-roms"></div>
+    </main>
 
-    <section id="saves-card" class="card">
-      <div class="saves-header">
-        <h2 style="margin:0;">Sauvegardes sur l'appareil (Manuelles + Auto)</h2>
-        <div class="actions">
-          <span id="saves-quota-badge" class="badge">0 Mo utilisés (sans limite)</span>
-          <label class="mini-btn" for="import-save-input">Importer .state</label>
-          <input id="import-save-input" type="file" accept=".state,.sav" />
+    <footer class="saves-footer">
+      <details id="saves-drawer" class="saves-mini">
+        <summary>
+          <span>Sauvegardes (<span id="saves-count">0</span>) · Importer .state</span>
+          <span id="saves-quota-badge">0 Mo</span>
+        </summary>
+        <div class="saves-drawer-body">
+          <div class="saves-drawer-top">
+            <span>Sauvegardes appareil</span>
+            <label class="mini-btn" for="import-save-input">Importer .state</label>
+            <input id="import-save-input" type="file" accept=".state,.sav" />
+          </div>
+          <div id="saves-list" class="saves-list"></div>
         </div>
-      </div>
-      <div id="saves-list" class="saves-list"></div>
-      <p id="saves-empty" class="hint" style="display:none;">
-        Aucune sauvegarde enregistrée sur l'appareil pour l'instant. Les sauvegardes Safari (<code>quickSave</code> + SRAM), manuelles (Slots 1-3) et automatiques (toutes les 60 s et en quittant) sont conservées ici.
-      </p>
-    </section>
+      </details>
+    </footer>
   </div>
 
   <div id="player-shell">
@@ -969,46 +1207,23 @@
     };
 
     let selectedCore = "gba";
-    const gridEl = document.getElementById("console-grid");
+    const coreSelectEl = document.getElementById("fallback-core-select");
     const statusBox = document.getElementById("status-box");
-    const netBadge = document.getElementById("net-badge");
-    const protoBadge = document.getElementById("proto-badge");
-
-    function updateBadges() {
-      if (navigator.onLine) {
-        netBadge.textContent = "En ligne (Toutes consoles pretes)";
-        netBadge.className = "badge ok";
-      } else {
-        netBadge.textContent = "Hors-ligne (CHIP-8 pret)";
-        netBadge.className = "badge warn";
-      }
-      if (location.protocol === "file:") {
-        protoBadge.textContent = "file:// (utilisez GitHub Pages ou emulator.py)";
-        protoBadge.className = "badge warn";
-      } else if (location.protocol === "https:") {
-        protoBadge.textContent = "HTTPS / PWA prêt";
-        protoBadge.className = "badge ok";
-      } else {
-        protoBadge.textContent = "HTTP local actif";
-        protoBadge.className = "badge ok";
-      }
-    }
-    updateBadges();
-    window.addEventListener("online", updateBadges);
-    window.addEventListener("offline", updateBadges);
 
     function renderConsoles() {
-      gridEl.innerHTML = "";
+      if (!coreSelectEl) return;
+      coreSelectEl.innerHTML = "";
       CONSOLES.forEach((c) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "console-btn" + (c.id === selectedCore ? " active" : "");
-        btn.innerHTML = '<span class="name">' + c.name + '</span><span class="exts">' + c.exts + "</span>";
-        btn.addEventListener("click", () => {
-          selectedCore = c.id;
-          renderConsoles();
-        });
-        gridEl.appendChild(btn);
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = "Auto · " + c.name.split(" (")[0];
+        if (c.id === selectedCore) opt.selected = true;
+        coreSelectEl.appendChild(opt);
+      });
+    }
+    if (coreSelectEl) {
+      coreSelectEl.addEventListener("change", () => {
+        selectedCore = coreSelectEl.value || "gba";
       });
     }
     renderConsoles();
@@ -2398,13 +2613,14 @@
       e.target.value = "";
     });
 
-    const dz = document.getElementById("dropzone");
-    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
-    dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
-    dz.addEventListener("drop", async (e) => {
+    document.body.addEventListener("dragover", (e) => {
+      if (document.body.classList.contains("playing")) return;
       e.preventDefault();
-      dz.classList.remove("drag");
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+    });
+    document.body.addEventListener("drop", async (e) => {
+      if (document.body.classList.contains("playing")) return;
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         await handleSingleOrMultiFiles(e.dataTransfer.files, e.dataTransfer.files.length === 1, false);
       }
     });
@@ -2432,56 +2648,307 @@
       location.reload();
     });
 
-    // Bibliothèque unifiée (Appareil IndexedDB + serveur rom/ + statique rom/roms.json) et Sauvegardes
+    // Interface Netflix / PlayStation : Hero dynamique + Disquettes + Mini tiroir sauvegardes
     (function setupLibraryAndSaves() {
       const romListEl = document.getElementById("local-roms");
-      const romEmptyEl = document.getElementById("local-roms-empty");
       const romFiltersEl = document.getElementById("rom-filters");
       const romSearchEl = document.getElementById("rom-search");
-      const romCountLabel = document.getElementById("rom-count-label");
-      const folderSyncStatusEl = document.getElementById("folder-sync-status");
       const refreshRomsBtn = document.getElementById("btn-refresh-roms");
-      const clearRomsBtn = document.getElementById("btn-clear-roms");
+      const heroStageEl = document.getElementById("hero-stage");
+      const heroBgImgEl = document.getElementById("hero-bg-img");
+      const heroDiscEl = document.getElementById("hero-disc");
+      const heroMetaEl = document.getElementById("hero-meta");
+      const heroTitleEl = document.getElementById("hero-title");
+      const heroActionsEl = document.getElementById("hero-actions");
+      const savesCountEl = document.getElementById("saves-count");
       const savesListEl = document.getElementById("saves-list");
-      const savesEmptyEl = document.getElementById("saves-empty");
       const savesQuotaBadge = document.getElementById("saves-quota-badge");
       const importSaveInput = document.getElementById("import-save-input");
 
       let allRoms = [];
+      let allSavesSet = new Set();
       let activeFilter = "all";
+      let selectedRomId = null;
+
+      const CONSOLE_THEMES = {
+        nes:      { label: "NES", c1: "#374151", c2: "#1f2937", accent: "#ef4444", sys: "Nintendo - Nintendo Entertainment System" },
+        snes:     { label: "SNES", c1: "#4b5563", c2: "#1f2937", accent: "#a78bfa", sys: "Nintendo - Super Nintendo Entertainment System" },
+        gb:       { label: "Game Boy", c1: "#475569", c2: "#1e293b", accent: "#a3e635", sys: "Nintendo - Game Boy" },
+        gba:      { label: "GBA", c1: "#4338ca", c2: "#1e1b4b", accent: "#818cf8", sys: "Nintendo - Game Boy Advance" },
+        n64:      { label: "N64", c1: "#1f2937", c2: "#0f172a", accent: "#facc15", sys: "Nintendo - Nintendo 64" },
+        nds:      { label: "NDS", c1: "#1e293b", c2: "#090d16", accent: "#38bdf8", sys: "Nintendo - Nintendo DS" },
+        vb:       { label: "Virtual Boy", c1: "#7f1d1d", c2: "#1c0909", accent: "#f87171", sys: "Nintendo - Virtual Boy" },
+        segaMD:   { label: "Mega Drive", c1: "#18181b", c2: "#09090b", accent: "#ef4444", sys: "Sega - Mega Drive - Genesis" },
+        segaMS:   { label: "Master System", c1: "#27272a", c2: "#111113", accent: "#38bdf8", sys: "Sega - Master System - Mark III" },
+        segaGG:   { label: "Game Gear", c1: "#1e293b", c2: "#0f172a", accent: "#c084fc", sys: "Sega - Game Gear" },
+        segaCD:   { label: "Sega CD", c1: "#1e3a8a", c2: "#0f172a", accent: "#60a5fa", sys: "Sega - Mega-CD - Sega CD" },
+        sega32x:  { label: "Sega 32X", c1: "#27272a", c2: "#09090b", accent: "#facc15", sys: "Sega - 32X" },
+        segaSaturn:{ label: "Saturn", c1: "#1e293b", c2: "#090d16", accent: "#60a5fa", sys: "Sega - Saturn" },
+        psx:      { label: "PlayStation", c1: "#1d4ed8", c2: "#0f172a", accent: "#60a5fa", sys: "Sony - PlayStation" },
+        arcade:   { label: "Arcade", c1: "#7c2d12", c2: "#1c0d07", accent: "#fb923c", sys: "MAME" },
+        mame2003: { label: "MAME", c1: "#7c2d12", c2: "#1c0d07", accent: "#fb923c", sys: "MAME" },
+        pce:      { label: "PC Engine", c1: "#334155", c2: "#0f172a", accent: "#fb7185", sys: "NEC - PC Engine - TurboGrafx 16" },
+        atari2600:{ label: "Atari 2600", c1: "#3f2e21", c2: "#18120c", accent: "#f59e0b", sys: "Atari - 2600" },
+        atari7800:{ label: "Atari 7800", c1: "#27272a", c2: "#09090b", accent: "#f59e0b", sys: "Atari - 7800" },
+        lynx:     { label: "Lynx", c1: "#1e293b", c2: "#090d16", accent: "#22d3ee", sys: "Atari - Lynx" },
+        ngp:      { label: "Neo Geo Pocket", c1: "#1e3a8a", c2: "#0f172a", accent: "#38bdf8", sys: "SNK - Neo Geo Pocket Color" },
+        ws:       { label: "WonderSwan", c1: "#0f766e", c2: "#042f2e", accent: "#2dd4bf", sys: "Bandai - WonderSwan Color" },
+        chip8_offline: { label: "CHIP-8", c1: "#064e3b", c2: "#022c22", accent: "#34d399", sys: null }
+      };
+
+      function getTheme(core, filename) {
+        if (core === "gb" && filename && filename.toLowerCase().endsWith(".gbc")) {
+          return { label: "GB Color", c1: "#6d28d9", c2: "#2e1065", accent: "#c084fc", sys: "Nintendo - Game Boy Color" };
+        }
+        return CONSOLE_THEMES[core] || { label: (core || "ROM").toUpperCase(), c1: "#27324f", c2: "#13192b", accent: "#60a5fa", sys: null };
+      }
+
+      function getDisplayTitle(filename) {
+        return (filename || "Sans titre").replace(/\.[^.]+$/, "");
+      }
+
+      function getArtworkCandidates(filename, core, includeRegionFallbacks) {
+        if (!navigator.onLine) return { box: [], bg: [] };
+        const theme = getTheme(core, filename);
+        if (!theme.sys) return { box: [], bg: [] };
+        const base = getDisplayTitle(filename).replace(/[&*/:<>?\\|]/g, "_").trim();
+        if (!base) return { box: [], bg: [] };
+        const names = [base];
+        if (includeRegionFallbacks && !/\([^)]+\)\s*$/.test(base)) {
+          names.push(base + " (USA, Europe)", base + " (USA)", base + " (Europe)");
+        }
+        const sysEnc = encodeURIComponent(theme.sys);
+        const box = names.map((n) => "https://thumbnails.libretro.com/" + sysEnc + "/Named_Boxarts/" + encodeURIComponent(n) + ".png");
+        const bg = [];
+        names.forEach((n) => {
+          bg.push("https://thumbnails.libretro.com/" + sysEnc + "/Named_Snaps/" + encodeURIComponent(n) + ".png");
+        });
+        names.forEach((n) => {
+          bg.push("https://thumbnails.libretro.com/" + sysEnc + "/Named_Boxarts/" + encodeURIComponent(n) + ".png");
+        });
+        return { box: box, bg: bg };
+      }
+
+      function attachCandidateImg(imgEl, urls, onSuccess, onFailAll) {
+        let idx = 0;
+        imgEl.classList.remove("loaded");
+        if (!urls || urls.length === 0) {
+          imgEl.removeAttribute("src");
+          if (onFailAll) onFailAll();
+          return;
+        }
+        const tryNext = () => {
+          if (idx >= urls.length) {
+            imgEl.removeAttribute("src");
+            if (onFailAll) onFailAll();
+            return;
+          }
+          imgEl.src = urls[idx++];
+        };
+        imgEl.onload = () => {
+          imgEl.classList.add("loaded");
+          if (onSuccess) onSuccess();
+        };
+        imgEl.onerror = tryNext;
+        tryNext();
+      }
 
       function formatSizeBytes(bytes) {
         if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " Mo";
         return Math.max(1, Math.round(bytes / 1024)) + " Ko";
       }
 
-      async function updateFolderSyncStatus() {
-        if (!folderSyncStatusEl) return;
-        let savedFolderName = null;
-        try { savedFolderName = await idbGetAppMeta("rom_dir_name"); } catch (_) {}
-        if (hasPythonServer) {
-          folderSyncStatusEl.textContent = "Dossier serveur rom/ scanné automatiquement à chaque ouverture.";
-        } else if (typeof window.showDirectoryPicker === "function") {
-          folderSyncStatusEl.textContent = savedFolderName
-            ? "Dossier lié : '" + savedFolderName + "' (actualisation auto au lancement si autorisée)."
-            : "Aucun dossier lié : cliquez 'Choisir le dossier ROM' pour activer l'actualisation.";
-        } else {
-          folderSyncStatusEl.textContent = savedFolderName
-            ? "Dernier dossier : '" + savedFolderName + "' — Touchez '↻ Actualiser le dossier' pour scanner les nouveaux jeux ajoutés (restriction Safari iPad : 1 tap requis)."
-            : "Astuce iPad : choisissez votre dossier ROM une fois, puis utilisez '↻ Actualiser le dossier' quand vous ajoutez de nouveaux jeux.";
+      function buildDiscShell(rom, isHero) {
+        const core = rom.core || selectedCore;
+        const theme = getTheme(core, rom.name);
+        const titleText = getDisplayTitle(rom.name);
+
+        const shell = document.createElement("div");
+        shell.className = "disc-shell";
+        shell.style.setProperty("--cart-c1", theme.c1);
+        shell.style.setProperty("--cart-c2", theme.c2);
+        shell.style.setProperty("--cart-accent", theme.accent);
+
+        const label = document.createElement("div");
+        label.className = "disc-label";
+
+        const sysSpan = document.createElement("div");
+        sysSpan.className = "disc-fallback-sys";
+        sysSpan.textContent = theme.label;
+
+        const titleSpan = document.createElement("div");
+        titleSpan.className = "disc-fallback-title";
+        titleSpan.textContent = titleText;
+
+        const artImg = document.createElement("img");
+        artImg.className = "disc-art";
+        artImg.loading = "lazy";
+        artImg.alt = titleText;
+
+        const candidates = getArtworkCandidates(rom.name, core, isHero);
+        attachCandidateImg(artImg, candidates.box);
+
+        label.append(sysSpan, titleSpan, artImg);
+        shell.appendChild(label);
+        return shell;
+      }
+
+      async function launchRom(rom) {
+        try { await idbSetAppMeta("last_selected_id", rom.id); } catch (_) {}
+        if (rom.source === "device") {
+          await launchFromDeviceMeta(rom.rawMeta);
+          return;
         }
+        const core = rom.core || selectedCore;
+        if (core === "chip8_offline") {
+          const resp = await fetch(rom.url);
+          const buf = new Uint8Array(await resp.arrayBuffer());
+          launchChip8(buf, rom.name);
+        } else {
+          launchEmulatorJS(rom.url, rom.name, core);
+        }
+      }
+
+      function renderHero(rom) {
+        heroDiscEl.innerHTML = "";
+        heroMetaEl.innerHTML = "";
+        heroActionsEl.innerHTML = "";
+
+        if (!rom) {
+          heroBgImgEl.classList.remove("loaded");
+          heroBgImgEl.removeAttribute("src");
+          heroStageEl.style.background = "radial-gradient(circle at 75% 25%, rgba(59, 130, 246, 0.25), #07090f 68%)";
+          heroDiscEl.style.display = "none";
+          heroTitleEl.textContent = "Aucun jeu";
+
+          const fileBtn = document.createElement("label");
+          fileBtn.className = "play-hero-btn";
+          fileBtn.setAttribute("for", "rom-files-input");
+          fileBtn.textContent = "Choisir fichier ROM";
+
+          const dirBtn = document.createElement("button");
+          dirBtn.type = "button";
+          dirBtn.className = "ghost-btn";
+          dirBtn.textContent = "Choisir dossier ROM";
+          dirBtn.addEventListener("click", () => pickAndSyncRomDirectory(false));
+
+          heroActionsEl.append(fileBtn, dirBtn);
+          return;
+        }
+
+        selectedRomId = rom.id;
+        try { idbSetAppMeta("last_selected_id", rom.id); } catch (_) {}
+
+        const core = rom.core || selectedCore;
+        const theme = getTheme(core, rom.name);
+        const titleText = getDisplayTitle(rom.name);
+
+        heroStageEl.style.background = "radial-gradient(circle at 72% 25%, " + theme.accent + "38, #07090f 70%)";
+        const arts = getArtworkCandidates(rom.name, core, true);
+        attachCandidateImg(heroBgImgEl, arts.bg);
+
+        heroDiscEl.style.display = "block";
+        heroDiscEl.appendChild(buildDiscShell(rom, true));
+
+        const sysTag = document.createElement("span");
+        sysTag.className = "hero-tag";
+        sysTag.textContent = theme.label;
+
+        const sizeSpan = document.createElement("span");
+        sizeSpan.textContent = formatSizeBytes(rom.sizeBytes);
+        heroMetaEl.append(sysTag, sizeSpan);
+
+        const gameKey = makeGameSaveKey(rom.name, core);
+        if (allSavesSet.has(gameKey)) {
+          const saveTag = document.createElement("span");
+          saveTag.className = "hero-tag";
+          saveTag.style.background = "rgba(52, 211, 153, 0.22)";
+          saveTag.style.color = "#6ee7b7";
+          saveTag.textContent = "Sauvegarde";
+          heroMetaEl.appendChild(saveTag);
+        }
+
+        heroTitleEl.textContent = titleText;
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "play-hero-btn";
+        playBtn.textContent = "▶ JOUER";
+        playBtn.addEventListener("click", () => launchRom(rom));
+        heroActionsEl.appendChild(playBtn);
+
+        if (rom.source === "device") {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "ghost-btn";
+          rmBtn.textContent = "Retirer";
+          rmBtn.addEventListener("click", async () => {
+            await idbDeletePair("rom_meta", "rom_data", rom.id);
+            if (selectedRomId === rom.id) selectedRomId = null;
+            loadRomLibrary();
+          });
+          heroActionsEl.appendChild(rmBtn);
+        }
+      }
+
+      function makeGameCard(rom) {
+        const core = rom.core || selectedCore;
+        const theme = getTheme(core, rom.name);
+        const card = document.createElement("div");
+        card.className = "game-card" + (rom.id === selectedRomId ? " selected" : "");
+        card.dataset.romId = rom.id;
+
+        const visual = document.createElement("div");
+        visual.className = "disc-visual";
+        visual.appendChild(buildDiscShell(rom, false));
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = getDisplayTitle(rom.name);
+
+        const sub = document.createElement("div");
+        sub.className = "card-sub";
+        sub.textContent = theme.label + " · " + formatSizeBytes(rom.sizeBytes);
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "card-play-btn";
+        playBtn.textContent = "▶ Jouer";
+        playBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          launchRom(rom);
+        });
+
+        body.append(title, sub, playBtn);
+        card.append(visual, body);
+
+        card.addEventListener("click", () => {
+          if (selectedRomId === rom.id) {
+            launchRom(rom);
+            return;
+          }
+          document.querySelectorAll(".game-card.selected").forEach((el) => el.classList.remove("selected"));
+          card.classList.add("selected");
+          renderHero(rom);
+        });
+        return card;
       }
 
       function renderRomFilters() {
         romFiltersEl.innerHTML = "";
+        if (allRoms.length === 0) return;
         const counts = new Map();
         allRoms.forEach((r) => {
           const key = r.core || "autre";
           counts.set(key, (counts.get(key) || 0) + 1);
         });
-        const pills = [{ id: "all", label: "Toutes (" + allRoms.length + ")" }];
+        const pills = [{ id: "all", label: "Tout (" + allRoms.length + ")" }];
         Array.from(counts.keys()).sort().forEach((k) => {
-          pills.push({ id: k, label: k.toUpperCase() + " (" + counts.get(k) + ")" });
+          const theme = getTheme(k, "");
+          pills.push({ id: k, label: theme.label + " (" + counts.get(k) + ")" });
         });
         pills.forEach((p) => {
           const btn = document.createElement("button");
@@ -2506,76 +2973,58 @@
           return true;
         });
 
-        romCountLabel.textContent = String(allRoms.length);
         romListEl.innerHTML = "";
-        romEmptyEl.style.display = allRoms.length === 0 ? "block" : "none";
-        if (allRoms.length > 0 && filtered.length === 0) {
-          const msg = document.createElement("p");
-          msg.className = "hint";
-          msg.textContent = "Aucun jeu ne correspond à cette recherche.";
-          romListEl.appendChild(msg);
+        if (allRoms.length === 0) {
+          renderHero(null);
           return;
         }
 
-        filtered.forEach((rom) => {
-          const row = document.createElement("div");
-          row.className = "rom-item";
+        const heroRom = filtered.find((r) => r.id === selectedRomId) || filtered[0] || allRoms[0];
+        renderHero(heroRom);
 
-          const info = document.createElement("div");
-          info.style.flex = "1 1 auto";
-          info.style.minWidth = "0";
-          const title = document.createElement("strong");
-          title.textContent = rom.name;
-          title.style.display = "block";
-          title.style.overflow = "hidden";
-          title.style.textOverflow = "ellipsis";
-          title.style.whiteSpace = "nowrap";
-          const meta = document.createElement("small");
-          meta.textContent = (rom.core || "manuel") + " • " + formatSizeBytes(rom.sizeBytes) + " • " + rom.sourceLabel;
-          info.appendChild(title);
-          info.appendChild(meta);
+        if (filtered.length === 0) return;
 
-          const actions = document.createElement("div");
-          actions.style.display = "flex";
-          actions.style.alignItems = "center";
-          actions.style.gap = "6px";
+        // En vue "Tout" sans recherche : carrousel horizontal Netflix/PS + rangées par console
+        if (activeFilter === "all" && !query) {
+          const mainShelf = document.createElement("section");
+          mainShelf.className = "shelf-section";
+          const mainTitle = document.createElement("h2");
+          mainTitle.className = "shelf-title";
+          mainTitle.textContent = "Vos jeux";
+          const mainRow = document.createElement("div");
+          mainRow.className = "shelf-row";
+          filtered.forEach((rom) => mainRow.appendChild(makeGameCard(rom)));
+          mainShelf.append(mainTitle, mainRow);
+          romListEl.appendChild(mainShelf);
 
-          if (rom.source === "device") {
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "mini-danger";
-            delBtn.textContent = "✕";
-            delBtn.title = "Retirer de la mémoire de l'appareil";
-            delBtn.addEventListener("click", async (ev) => {
-              ev.stopPropagation();
-              await idbDeletePair("rom_meta", "rom_data", rom.id);
-              loadRomLibrary();
-            });
-            actions.appendChild(delBtn);
-          }
-
-          const playSpan = document.createElement("span");
-          playSpan.textContent = "▶";
-          actions.appendChild(playSpan);
-
-          row.appendChild(info);
-          row.appendChild(actions);
-          row.addEventListener("click", async () => {
-            if (rom.source === "device") {
-              await launchFromDeviceMeta(rom.rawMeta);
-              return;
-            }
-            const core = rom.core || selectedCore;
-            if (core === "chip8_offline") {
-              const resp = await fetch(rom.url);
-              const buf = new Uint8Array(await resp.arrayBuffer());
-              launchChip8(buf, rom.name);
-            } else {
-              launchEmulatorJS(rom.url, rom.name, core);
-            }
+          const byCore = new Map();
+          filtered.forEach((rom) => {
+            const k = rom.core || "autre";
+            if (!byCore.has(k)) byCore.set(k, []);
+            byCore.get(k).push(rom);
           });
-          romListEl.appendChild(row);
-        });
+          if (byCore.size > 1) {
+            Array.from(byCore.keys()).sort().forEach((k) => {
+              const sec = document.createElement("section");
+              sec.className = "shelf-section";
+              const h = document.createElement("h2");
+              h.className = "shelf-title";
+              h.textContent = getTheme(k, "").label;
+              const row = document.createElement("div");
+              row.className = "shelf-row";
+              byCore.get(k).forEach((rom) => row.appendChild(makeGameCard(rom)));
+              sec.append(h, row);
+              romListEl.appendChild(sec);
+            });
+          }
+          return;
+        }
+
+        // En recherche ou filtre console : grille style YouTube
+        const grid = document.createElement("div");
+        grid.className = "shelf-grid";
+        filtered.forEach((rom) => grid.appendChild(makeGameCard(rom)));
+        romListEl.appendChild(grid);
       }
 
       async function loadRomLibrary() {
@@ -2589,7 +3038,6 @@
               core: m.core || detectCoreFromName(m.name),
               sizeBytes: m.size || 0,
               source: "device",
-              sourceLabel: "Appareil",
               rawMeta: m
             });
           });
@@ -2610,8 +3058,7 @@
                     core: rom.core || detectCoreFromName(rom.name),
                     sizeBytes: (rom.size_kb || 1) * 1024,
                     url: rom.url,
-                    source: "server",
-                    sourceLabel: "Dossier /rom"
+                    source: "server"
                   });
                 });
               }
@@ -2632,8 +3079,7 @@
                     core: rom.core || detectCoreFromName(rom.name),
                     sizeBytes: (rom.size_kb || 1) * 1024,
                     url: rom.url || ("rom/" + encodeURIComponent(rom.name)),
-                    source: "static",
-                    sourceLabel: "GitHub /rom"
+                    source: "static"
                   });
                 });
               }
@@ -2643,9 +3089,11 @@
 
         combined.sort((a, b) => a.name.localeCompare(b.name));
         allRoms = combined;
+        if (!selectedRomId) {
+          try { selectedRomId = await idbGetAppMeta("last_selected_id"); } catch (_) {}
+        }
         renderRomFilters();
         renderRomItems();
-        await updateFolderSyncStatus();
       }
 
       async function tryAutoSyncDirectoryOnStartup() {
@@ -2695,8 +3143,6 @@
                     size_bytes: s.size_bytes || 0,
                     source: "server"
                   });
-                } else {
-                  byId.get(s.id).alsoServer = true;
                 }
               });
             }
@@ -2704,22 +3150,22 @@
         }
 
         const saves = Array.from(byId.values()).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        allSavesSet = new Set(saves.map((s) => s.gameKey));
         let totalBytes = 0;
         saves.forEach((s) => { totalBytes += s.size_bytes || 0; });
-        savesQuotaBadge.textContent = (totalBytes / (1024 * 1024)).toFixed(1) + " Mo utilisés (sans limite)";
+        savesCountEl.textContent = String(saves.length);
+        savesQuotaBadge.textContent = (totalBytes / (1024 * 1024)).toFixed(1) + " Mo";
         savesListEl.innerHTML = "";
-        savesEmptyEl.style.display = saves.length === 0 ? "block" : "none";
 
         saves.forEach((s) => {
           const row = document.createElement("div");
           row.className = "save-row";
           const info = document.createElement("div");
           const title = document.createElement("strong");
-          title.textContent = (s.name || s.gameKey) + " — " + slotLabel(s.slot);
+          title.textContent = getDisplayTitle(s.name || s.gameKey) + " — " + slotLabel(s.slot);
           const meta = document.createElement("small");
-          meta.textContent = (s.core || "emu") + " • " + formatSizeBytes(s.size_bytes || 0) + (s.source === "device" ? " • Appareil" : " • Serveur");
-          info.appendChild(title);
-          info.appendChild(meta);
+          meta.textContent = (s.core || "emu") + " · " + formatSizeBytes(s.size_bytes || 0);
+          info.append(title, meta);
 
           const btns = document.createElement("div");
           btns.style.display = "flex";
@@ -2763,10 +3209,8 @@
             loadSavesSummary();
           });
 
-          btns.appendChild(expBtn);
-          btns.appendChild(delBtn);
-          row.appendChild(info);
-          row.appendChild(btns);
+          btns.append(expBtn, delBtn);
+          row.append(info, btns);
           savesListEl.appendChild(row);
         });
       }
@@ -2791,11 +3235,6 @@
         loadSavesSummary();
       });
 
-      clearRomsBtn.addEventListener("click", async () => {
-        await idbClearStores(["rom_meta", "rom_data"]);
-        loadRomLibrary();
-      });
-
       romSearchEl.addEventListener("input", renderRomItems);
       refreshRomsBtn.addEventListener("click", async () => {
         if (hasPythonServer) {
@@ -2811,8 +3250,7 @@
         await loadSavesSummary();
       };
 
-      loadRomLibrary().then(() => tryAutoSyncDirectoryOnStartup());
-      loadSavesSummary();
+      loadSavesSummary().then(() => loadRomLibrary().then(() => tryAutoSyncDirectoryOnStartup()));
     })();
   </script>
 </body>
