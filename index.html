@@ -19,6 +19,8 @@
       --accent: #3b82f6;
       --accent-2: #22d3ee;
       --danger: #f87171;
+      --ok: #34d399;
+      --warn: #fbbf24;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html {
@@ -149,7 +151,7 @@
       padding: 8px 12px;
       font-size: 0.8rem;
       font-weight: 600;
-      max-width: 145px;
+      max-width: 165px;
       cursor: pointer;
     }
 
@@ -294,6 +296,10 @@
       font-size: 0.88rem;
       font-weight: 650;
       cursor: pointer;
+    }
+    select.ghost-btn {
+      background: rgba(15, 23, 42, 0.85);
+      max-width: 210px;
     }
 
     /* Flux Netflix / YouTube */
@@ -558,6 +564,105 @@
       cursor: pointer;
     }
 
+    /* Modale configuration moteurs (PS1 / 3DS / PS2 / Wii) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(4, 7, 18, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(680px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #101730;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+    .engine-block {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .engine-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .engine-title {
+      font-weight: 750;
+      font-size: 0.92rem;
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+    }
+    .badge.ok { border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+    .badge.warn { border-color: rgba(251, 191, 36, 0.5); color: #fde68a; background: rgba(245, 158, 11, 0.14); }
+    .badge.exp { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(239, 68, 68, 0.14); }
+    .engine-desc {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .engine-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .ext-input {
+      flex: 1 1 220px;
+      min-width: 0;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 9, 22, 0.72);
+      color: #f8fafc;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .ext-input:focus { border-color: #60a5fa; }
+    .ext-select {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 9, 22, 0.85);
+      color: #f8fafc;
+      font-size: 0.8rem;
+    }
+
     /* Zone de jeu plein ecran */
     #player-shell {
       display: none;
@@ -681,6 +786,86 @@
       width: 100%;
       height: 100%;
       touch-action: none;
+    }
+
+    /* Vue isolée moteurs expérimentaux / externes (3DS, PS2, Wii) */
+    #external-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      background: #060a16;
+      touch-action: auto;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .ext-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #0d1429;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.78rem;
+    }
+    .ext-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #03060f;
+    }
+    #external-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000;
+      display: none;
+    }
+    .ext-card {
+      width: min(560px, 92%);
+      padding: 18px;
+      border-radius: 14px;
+      background: #101730;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      overflow-y: auto;
+      max-height: 85%;
+    }
+    .ext-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+    }
+    .ext-card p {
+      margin: 0 0 10px;
+      color: var(--muted);
+    }
+    .ext-btn {
+      appearance: none;
+      text-decoration: none;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ext-btn.primary {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
     }
 
     /* Manette tactile iPad par console */
@@ -881,7 +1066,7 @@
       font-size: 1.25rem;
     }
 
-    /* Disposition losange 4 boutons agrandis (SNES, NDS, PSX) */
+    /* Disposition losange 4 boutons agrandis (SNES, NDS, 3DS, PSX, PS2, Wii) */
     .face-diamond {
       position: relative;
       width: 178px;
@@ -1013,47 +1198,75 @@
     #console-pad.pad-preset-snes .face-diamond .pos-w { top: 60px; }
     #console-pad.pad-preset-snes .face-diamond .pos-e { top: 60px; }
 
-    #console-pad.pad-preset-nds {
+    #console-pad.pad-preset-nds,
+    #console-pad.pad-preset-3ds,
+    #console-pad.pad-preset-wii {
       --dpad-size: 164px;
     }
     #console-pad.pad-preset-nds .pad-btn.shoulder {
       min-width: 164px;
       height: 138px;
     }
-    #console-pad.pad-preset-nds .face-diamond {
+    #console-pad.pad-preset-3ds .pad-btn.shoulder,
+    #console-pad.pad-preset-wii .pad-btn.shoulder {
+      min-width: 84px;
+      height: 134px;
+      font-size: 1.1rem;
+    }
+    #console-pad.pad-preset-nds .face-diamond,
+    #console-pad.pad-preset-3ds .face-diamond,
+    #console-pad.pad-preset-wii .face-diamond {
       width: 174px;
       height: 174px;
     }
-    #console-pad.pad-preset-nds .face-diamond .pad-btn {
+    #console-pad.pad-preset-nds .face-diamond .pad-btn,
+    #console-pad.pad-preset-3ds .face-diamond .pad-btn,
+    #console-pad.pad-preset-wii .face-diamond .pad-btn {
       width: 60px;
       height: 60px;
     }
-    #console-pad.pad-preset-nds .face-diamond .pos-n { left: 57px; }
-    #console-pad.pad-preset-nds .face-diamond .pos-s { left: 57px; }
-    #console-pad.pad-preset-nds .face-diamond .pos-w { top: 57px; }
-    #console-pad.pad-preset-nds .face-diamond .pos-e { top: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-n,
+    #console-pad.pad-preset-3ds .face-diamond .pos-n,
+    #console-pad.pad-preset-wii .face-diamond .pos-n { left: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-s,
+    #console-pad.pad-preset-3ds .face-diamond .pos-s,
+    #console-pad.pad-preset-wii .face-diamond .pos-s { left: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-w,
+    #console-pad.pad-preset-3ds .face-diamond .pos-w,
+    #console-pad.pad-preset-wii .face-diamond .pos-w { top: 57px; }
+    #console-pad.pad-preset-nds .face-diamond .pos-e,
+    #console-pad.pad-preset-3ds .face-diamond .pos-e,
+    #console-pad.pad-preset-wii .face-diamond .pos-e { top: 57px; }
 
-    #console-pad.pad-preset-psx {
+    #console-pad.pad-preset-psx,
+    #console-pad.pad-preset-ps2 {
       --dpad-size: 176px;
     }
-    #console-pad.pad-preset-psx .pad-btn.shoulder {
+    #console-pad.pad-preset-psx .pad-btn.shoulder,
+    #console-pad.pad-preset-ps2 .pad-btn.shoulder {
       min-width: 86px;
       height: 138px;
       font-size: 1.15rem;
     }
-    #console-pad.pad-preset-psx .face-diamond {
+    #console-pad.pad-preset-psx .face-diamond,
+    #console-pad.pad-preset-ps2 .face-diamond {
       width: 188px;
       height: 188px;
     }
-    #console-pad.pad-preset-psx .face-diamond .pad-btn {
+    #console-pad.pad-preset-psx .face-diamond .pad-btn,
+    #console-pad.pad-preset-ps2 .face-diamond .pad-btn {
       width: 65px;
       height: 65px;
       font-size: 1.24rem;
     }
-    #console-pad.pad-preset-psx .face-diamond .pos-n { left: 61px; }
-    #console-pad.pad-preset-psx .face-diamond .pos-s { left: 61px; }
-    #console-pad.pad-preset-psx .face-diamond .pos-w { top: 61px; }
-    #console-pad.pad-preset-psx .face-diamond .pos-e { top: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-n,
+    #console-pad.pad-preset-ps2 .face-diamond .pos-n { left: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-s,
+    #console-pad.pad-preset-ps2 .face-diamond .pos-s { left: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-w,
+    #console-pad.pad-preset-ps2 .face-diamond .pos-w { top: 61px; }
+    #console-pad.pad-preset-psx .face-diamond .pos-e,
+    #console-pad.pad-preset-ps2 .face-diamond .pos-e { top: 61px; }
 
     #console-pad.pad-preset-n64 {
       --dpad-size: 172px;
@@ -1151,6 +1364,9 @@
     @media (orientation: landscape) and (min-width: 700px) {
       #emu-mount {
         display: block;
+      }
+      #emu-mount.ext-active {
+        display: flex;
       }
       #console-pad.visible {
         position: absolute;
@@ -1262,6 +1478,7 @@
         <button id="btn-choose-rom-dir" class="nav-btn" type="button">Dossier ROM</button>
         <input id="rom-dir-input" type="file" webkitdirectory directory multiple />
         <button id="btn-refresh-roms" class="nav-btn" type="button" title="Actualiser le dossier">↻</button>
+        <button id="btn-engines-modal" class="nav-btn" type="button" title="PS1, 3DS, PS2, Wii">⚙️ Moteurs</button>
         <a id="btn-roms-download" class="nav-btn" href="https://www.romspedia.com/roms" target="_blank" rel="noopener noreferrer">ROMS DOWNLOAD</a>
         <select id="fallback-core-select" class="core-select" aria-label="Console par défaut"></select>
       </div>
@@ -1306,6 +1523,80 @@
     </footer>
   </div>
 
+  <!-- Modale configuration moteurs (PS1, 3DS, PS2, Wii) -->
+  <div id="engines-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Configuration moteurs">
+    <div class="modal-card allow-scroll">
+      <div class="modal-header">
+        <h2>⚙️ Moteurs avancés (PS1 · 3DS · PS2 · Wii)</h2>
+        <button id="btn-close-engines" class="mini-btn" type="button">Fermer</button>
+      </div>
+
+      <div class="engine-block">
+        <div class="engine-head">
+          <span class="engine-title">PlayStation 1 — PCSX-ReARMed (EmulatorJS)</span>
+          <span id="badge-ps1-bios" class="badge ok">BIOS HLE intégré</span>
+        </div>
+        <p class="engine-desc">Prêt à l'emploi (.chd, .pbp, .cue/.bin, .iso). Vous pouvez ajouter un fichier BIOS optionnel (ex. SCPH5501.bin) pour améliorer la compatibilité.</p>
+        <div class="engine-row">
+          <label class="ext-btn" for="psx-bios-input">Importer BIOS PS1</label>
+          <input id="psx-bios-input" type="file" accept=".bin,.rom" />
+          <button id="btn-clear-psx-bios" class="mini-danger" type="button" style="display:none;">Retirer BIOS</button>
+        </div>
+      </div>
+
+      <div class="engine-block">
+        <div class="engine-head">
+          <span class="engine-title">Nintendo 3DS — Azahar / Core isolé</span>
+          <span class="badge warn">Expérimental · Isolé</span>
+        </div>
+        <p class="engine-desc">Exécuté dans une iframe sandboxée pour ne jamais perturber les autres consoles. Formats : .3ds, .cci, .cxi, .cia.</p>
+        <div class="engine-row" style="margin-bottom:8px;">
+          <select id="cfg-3ds-mode" class="ext-select">
+            <option value="ejs_sandbox">Essayer core EmulatorJS (sandbox isolé)</option>
+            <option value="remote">Serveur externe / Azahar Web (URL)</option>
+          </select>
+          <input id="cfg-3ds-url" class="ext-input" type="url" placeholder="https://mon-azahar-web.exemple.fr/?rom={rom}" />
+        </div>
+        <div class="engine-row">
+          <button id="btn-launch-3ds-direct" class="ext-btn" type="button">▶ Ouvrir l'écran 3DS</button>
+        </div>
+      </div>
+
+      <div class="engine-block">
+        <div class="engine-head">
+          <span class="engine-title">PlayStation 2 — Moteur WebAssembly indépendant</span>
+          <span id="badge-ps2-sab" class="badge warn">WASM Isolé</span>
+        </div>
+        <p class="engine-desc">Charge un moteur WASM autonome (Play! WASM par défaut ou votre instance auto-hébergée) dans un conteneur isolé. Formats : .iso, .cso, .chd.</p>
+        <div class="engine-row" style="margin-bottom:8px;">
+          <input id="cfg-ps2-url" class="ext-input" type="url" placeholder="https://purei.org/playjs/" />
+          <button id="btn-reset-ps2-url" class="ext-btn" type="button">Défaut</button>
+        </div>
+        <div class="engine-row">
+          <button id="btn-launch-ps2-direct" class="ext-btn primary" type="button">▶ Lancer Play! WASM (PS2)</button>
+        </div>
+      </div>
+
+      <div class="engine-block">
+        <div class="engine-head">
+          <span class="engine-title">Nintendo Wii — Dolphin sur serveur externe</span>
+          <span class="badge exp">Serveur distant</span>
+        </div>
+        <p class="engine-desc">Connecte votre flux Dolphin distant (KasmVNC, noVNC, Moonlight Web, WebRTC). Vous pouvez utiliser <code>{rom}</code> dans l'URL si votre serveur le gère.</p>
+        <div class="engine-row" style="margin-bottom:8px;">
+          <input id="cfg-wii-url" class="ext-input" type="url" placeholder="https://dolphin.mon-serveur.fr/" />
+        </div>
+        <div class="engine-row">
+          <button id="btn-launch-wii-direct" class="ext-btn primary" type="button">▶ Ouvrir Dolphin (Wii)</button>
+        </div>
+      </div>
+
+      <div class="engine-row" style="justify-content:flex-end; margin-top:12px;">
+        <button id="btn-save-engines" class="ext-btn primary" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
   <div id="player-shell">
     <div class="player-bar">
       <span id="playing-title" class="title">Emulateur</span>
@@ -1327,6 +1618,18 @@
     <div id="emu-mount">
       <div id="player-toast" role="status" aria-live="polite"></div>
       <div id="game"></div>
+      <div id="external-view">
+        <div id="external-toolbar" class="ext-toolbar"></div>
+        <div class="ext-stage">
+          <iframe
+            id="external-iframe"
+            title="Moteur isolé"
+            allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+            allowfullscreen
+          ></iframe>
+          <div id="external-fallback" class="ext-card allow-scroll" style="display:none;"></div>
+        </div>
+      </div>
       <div id="console-pad" aria-label="Manette tactile"></div>
       <div id="chip8-view">
         <canvas id="chip8-canvas" width="64" height="32"></canvas>
@@ -1379,7 +1682,7 @@
     })();
 
     // Empêche le zoom (double-tap, pincement) et le pull-to-refresh Safari en jeu,
-    // tout en laissant dézoomer si un zoom accidentel était déjà actif.
+    // tout en laissant interagir avec les contrôles natifs et la vue isolée externe.
     (function setupTouchZoomGuards() {
       let lastTouchEnd = 0;
 
@@ -1390,7 +1693,9 @@
       document.addEventListener("touchstart", function (event) {
         if (!document.body.classList.contains("playing")) return;
         const target = event.target;
-        const allowNativeTap = target && target.closest && target.closest("input, textarea, select, .mini-btn, .stick-switch");
+        const allowNativeTap = target && target.closest && target.closest(
+          "input, textarea, select, a, .mini-btn, .stick-switch, .ext-toolbar, .ext-card, .ext-btn, #external-iframe"
+        );
         if (allowNativeTap) return;
         if (target && target.closest && target.closest("#console-pad, .dpad-area, .pad-btn, #chip8-view, #player-shell")) {
           event.preventDefault();
@@ -1400,7 +1705,7 @@
       document.addEventListener("touchmove", function (event) {
         if (!document.body.classList.contains("playing")) return;
         const target = event.target;
-        if (target && target.closest && target.closest(".allow-scroll")) return;
+        if (target && target.closest && target.closest(".allow-scroll, #external-view")) return;
         if (!isZoomedIn() || (event.touches && event.touches.length <= 1)) {
           event.preventDefault();
         }
@@ -1409,7 +1714,7 @@
       document.addEventListener("touchend", function (event) {
         const now = Date.now();
         const target = event.target;
-        const isFormControl = target && target.closest && target.closest("input, textarea, select");
+        const isFormControl = target && target.closest && target.closest("input, textarea, select, #external-view");
         const isSingleTapEnd = event.touches && event.touches.length === 0 && event.changedTouches && event.changedTouches.length === 1;
         if (!isFormControl && isSingleTapEnd && now - lastTouchEnd <= 350) {
           event.preventDefault();
@@ -1421,6 +1726,7 @@
 
       document.addEventListener("dblclick", function (event) {
         if (document.body.classList.contains("playing") || (event.target && event.target.closest && event.target.closest("#console-pad, .pad-btn, .dpad-area, .mini-btn"))) {
+          if (event.target && event.target.closest && event.target.closest("#external-view")) return;
           event.preventDefault();
         }
       }, { passive: false });
@@ -1445,6 +1751,7 @@
       { id: "gba", name: "Game Boy Advance", exts: ".gba .zip" },
       { id: "n64", name: "Nintendo 64", exts: ".n64 .z64 .v64" },
       { id: "nds", name: "Nintendo DS", exts: ".nds .zip" },
+      { id: "3ds", name: "Nintendo 3DS (Expérimental)", exts: ".3ds .cci .cxi .cia" },
       { id: "vb", name: "Virtual Boy", exts: ".vb .zip" },
       { id: "segaMD", name: "Mega Drive / Genesis", exts: ".md .gen .smd .zip" },
       { id: "segaMS", name: "Master System", exts: ".sms .zip" },
@@ -1452,7 +1759,9 @@
       { id: "segaCD", name: "Sega CD", exts: ".cue .chd .iso" },
       { id: "sega32x", name: "Sega 32X", exts: ".32x .zip" },
       { id: "segaSaturn", name: "Sega Saturn", exts: ".cue .chd .iso" },
-      { id: "psx", name: "PlayStation 1", exts: ".cue .bin .chd .pbp" },
+      { id: "psx", name: "PlayStation 1 (PCSX-ReARMed)", exts: ".cue .bin .chd .pbp .iso" },
+      { id: "ps2", name: "PlayStation 2 (WASM)", exts: ".iso .cso .chd .bin" },
+      { id: "wii", name: "Nintendo Wii (Serveur Dolphin)", exts: ".wbfs .rvz .iso .gcm .wad" },
       { id: "arcade", name: "Arcade (FBNeo)", exts: ".zip" },
       { id: "mame2003", name: "Arcade (MAME 2003)", exts: ".zip" },
       { id: "pce", name: "PC Engine / TG-16", exts: ".pce .zip" },
@@ -1468,6 +1777,8 @@
       { id: "chip8_offline", name: "CHIP-8 (100% Hors-ligne)", exts: ".ch8 .c8 / Demo" }
     ];
 
+    const ISOLATED_CORES = new Set(["3ds", "ps2", "wii"]);
+
     const EXT_TO_CORE = {
       nes: "nes", fds: "nes", unf: "nes",
       sfc: "snes", smc: "snes", fig: "snes", swc: "snes",
@@ -1475,11 +1786,15 @@
       gba: "gba",
       n64: "n64", z64: "n64", v64: "n64",
       nds: "nds",
+      "3ds": "3ds", cci: "3ds", cxi: "3ds", cia: "3ds",
       vb: "vb",
       md: "segaMD", gen: "segaMD", smd: "segaMD",
       sms: "segaMS",
       gg: "segaGG",
       "32x": "sega32x",
+      pbp: "psx", ccd: "psx", ecm: "psx", m3u: "psx",
+      cso: "ps2",
+      wbfs: "wii", rvz: "wii", gcm: "wii", wad: "wii", gcz: "wii", wia: "wii",
       pce: "pce",
       a26: "atari2600", a52: "atari5200", a78: "atari7800",
       lnx: "lynx", j64: "jaguar", jag: "jaguar",
@@ -1491,6 +1806,37 @@
       ch8: "chip8_offline", c8: "chip8_offline"
     };
 
+    const DISC_CORES = new Set(["psx", "ps2", "wii", "segaCD", "segaSaturn"]);
+    const ENGINE_CFG_KEY = "retropad_engines_v1";
+    const DEFAULT_PS2_WASM_URL = "https://purei.org/playjs/";
+
+    function loadEngineConfig() {
+      const defaults = {
+        "3ds": { mode: "ejs_sandbox", url: "" },
+        "ps2": { url: DEFAULT_PS2_WASM_URL },
+        "wii": { url: "" }
+      };
+      try {
+        const raw = localStorage.getItem(ENGINE_CFG_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          "3ds": Object.assign({}, defaults["3ds"], parsed["3ds"] || {}),
+          "ps2": Object.assign({}, defaults["ps2"], parsed["ps2"] || {}),
+          "wii": Object.assign({}, defaults["wii"], parsed["wii"] || {})
+        };
+      } catch (_) {
+        return defaults;
+      }
+    }
+
+    function saveEngineConfig(cfg) {
+      try {
+        localStorage.setItem(ENGINE_CFG_KEY, JSON.stringify(cfg));
+      } catch (_) {}
+    }
+
+    let engineConfig = loadEngineConfig();
     let selectedCore = "gba";
     const coreSelectEl = document.getElementById("fallback-core-select");
     const statusBox = document.getElementById("status-box");
@@ -1520,7 +1866,14 @@
 
     function detectCoreFromName(filename) {
       const ext = (filename.split(".").pop() || "").toLowerCase();
-      return EXT_TO_CORE[ext] || null;
+      if (EXT_TO_CORE[ext]) return EXT_TO_CORE[ext];
+      if (ext === "cue" || ext === "bin" || ext === "chd") {
+        return DISC_CORES.has(selectedCore) ? selectedCore : "psx";
+      }
+      if (ext === "iso") {
+        return DISC_CORES.has(selectedCore) ? selectedCore : "ps2";
+      }
+      return null;
     }
 
     // --- Manette tactile multi-consoles (RetroPad codes 0..23) ---
@@ -1611,6 +1964,24 @@
           { label: "A", code: 8, pos: "pos-e" }
         ]
       },
+      "3ds": {
+        shoulders: [
+          { label: "ZL", code: 12, side: "l" },
+          { label: "L", code: 10, side: "l" },
+          { label: "R", code: 11, side: "r" },
+          { label: "ZR", code: 13, side: "r" }
+        ],
+        stickToggle: true,
+        defaultStick: true,
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "diamond",
+        face: [
+          { label: "X", code: 9, pos: "pos-n", cls: "clr-blue" },
+          { label: "Y", code: 1, pos: "pos-w", cls: "clr-green" },
+          { label: "B", code: 0, pos: "pos-s", cls: "clr-yellow" },
+          { label: "A", code: 8, pos: "pos-e", cls: "clr-red" }
+        ]
+      },
       sega6: {
         shoulders: [],
         center: [{ label: "MODE", code: 2 }, { label: "START", code: 3 }],
@@ -1651,6 +2022,41 @@
           { label: "□", code: 1, pos: "pos-w", cls: "clr-pink" },
           { label: "✕", code: 0, pos: "pos-s", cls: "clr-blue" },
           { label: "○", code: 8, pos: "pos-e", cls: "clr-red" }
+        ]
+      },
+      ps2: {
+        shoulders: [
+          { label: "L2", code: 12, side: "l" },
+          { label: "L1", code: 10, side: "l" },
+          { label: "R1", code: 11, side: "r" },
+          { label: "R2", code: 13, side: "r" }
+        ],
+        stickToggle: true,
+        defaultStick: true,
+        center: [{ label: "SELECT", code: 2 }, { label: "START", code: 3 }],
+        shape: "diamond",
+        face: [
+          { label: "△", code: 9, pos: "pos-n", cls: "clr-green" },
+          { label: "□", code: 1, pos: "pos-w", cls: "clr-pink" },
+          { label: "✕", code: 0, pos: "pos-s", cls: "clr-blue" },
+          { label: "○", code: 8, pos: "pos-e", cls: "clr-red" }
+        ]
+      },
+      wii: {
+        shoulders: [
+          { label: "Z", code: 12, side: "l" },
+          { label: "C", code: 10, side: "l" },
+          { label: "B", code: 11, side: "r" }
+        ],
+        stickToggle: true,
+        defaultStick: true,
+        center: [{ label: "-", code: 2 }, { label: "+", code: 3 }],
+        shape: "diamond",
+        face: [
+          { label: "1", code: 9, pos: "pos-n" },
+          { label: "B", code: 1, pos: "pos-w", cls: "clr-red" },
+          { label: "2", code: 0, pos: "pos-s" },
+          { label: "A", code: 8, pos: "pos-e", cls: "clr-blue" }
         ]
       },
       arcade: {
@@ -1723,9 +2129,10 @@
     };
 
     const CORE_TO_PRESET = {
-      nes: "nes", snes: "snes", gb: "gb", gba: "gba", n64: "n64", nds: "nds", vb: "gba",
+      nes: "nes", snes: "snes", gb: "gb", gba: "gba", n64: "n64", nds: "nds", "3ds": "3ds", vb: "gba",
       segaMD: "sega6", segaCD: "sega6", sega32x: "sega6", segaSaturn: "segaSaturn",
-      segaMS: "sega2", segaGG: "sega2", psx: "psx", arcade: "arcade", mame2003: "arcade",
+      segaMS: "sega2", segaGG: "sega2", psx: "psx", ps2: "ps2", wii: "wii",
+      arcade: "arcade", mame2003: "arcade",
       pce: "pce", atari2600: "atari1", atari5200: "atari2", atari7800: "atari2",
       lynx: "lynx", jaguar: "jaguar", ngp: "ngp", ws: "ws", coleco: "coleco",
       vice_x64sc: "computer", puae: "computer"
@@ -1741,6 +2148,19 @@
     let padVisible = true;
 
     function dispatchPadKey(code, pressed) {
+      if (activeEngineMode === "external") {
+        const iframe = document.getElementById("external-iframe");
+        try {
+          if (iframe && iframe.contentWindow) {
+            const igm = iframe.contentWindow.EJS_emulator && iframe.contentWindow.EJS_emulator.gameManager;
+            if (igm && typeof igm.simulateInput === "function") {
+              igm.simulateInput(0, code, pressed ? 1 : 0);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
       const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
       if (gm && typeof gm.simulateInput === "function") {
         try {
@@ -1760,6 +2180,16 @@
       });
       window.dispatchEvent(evt);
       document.dispatchEvent(evt);
+      if (activeEngineMode === "external") {
+        const iframe = document.getElementById("external-iframe");
+        try {
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.dispatchEvent(new KeyboardEvent(pressed ? "keydown" : "keyup", {
+              key: spec.key, code: spec.code, keyCode: spec.keyCode, which: spec.keyCode, bubbles: true
+            }));
+          }
+        } catch (_) {}
+      }
     }
 
     function setPadCodeState(code, pressed) {
@@ -2025,6 +2455,9 @@
     let autoSaveInFlight = false;
     let hasPythonServer = false;
     let activeBlobUrl = null;
+    let activeBiosBlobUrl = null;
+    let activeEngineMode = "none"; // "ejs" | "chip8" | "external" | "none"
+    const sessionRoms = new Map(); // Repli RAM pour très gros ISO/WBFS (> quota IndexedDB)
 
     // --- Stockage persistant sur l'appareil (IndexedDB sans limite artificielle) ---
     const IDB_NAME = "retropad_ipad_db";
@@ -2063,9 +2496,29 @@
       });
     }
 
+    async function idbDeleteAppMeta(key) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("app_meta", "readwrite");
+        tx.objectStore("app_meta").delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
     async function idbGetAppMeta(key) {
       const rec = await idbGet("app_meta", key);
       return rec ? rec.value : null;
+    }
+
+    async function idbUpdateRomMeta(metaObj) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("rom_meta", "readwrite");
+        tx.objectStore("rom_meta").put(metaObj);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
     }
 
     async function requestPersistentStorage() {
@@ -2096,12 +2549,12 @@
       });
     }
 
-    async function idbPutPair(metaStore, dataStore, metaObj, buffer) {
+    async function idbPutPair(metaStore, dataStore, metaObj, payload, isBlob) {
       const db = await openDeviceDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction([metaStore, dataStore], "readwrite");
         tx.objectStore(metaStore).put(metaObj);
-        tx.objectStore(dataStore).put({ id: metaObj.id, buffer: buffer });
+        tx.objectStore(dataStore).put(isBlob ? { id: metaObj.id, blob: payload } : { id: metaObj.id, buffer: payload });
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -2113,16 +2566,6 @@
         const tx = db.transaction([metaStore, dataStore], "readwrite");
         tx.objectStore(metaStore).delete(id);
         tx.objectStore(dataStore).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function idbClearStores(storeNames) {
-      const db = await openDeviceDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeNames, "readwrite");
-        storeNames.forEach((n) => tx.objectStore(n).clear());
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -2161,6 +2604,14 @@
       }
     }
 
+    function setSaveControlsVisible(visible) {
+      const disp = visible ? "" : "none";
+      saveSlotSelect.style.display = disp;
+      autoSaveToggleBtn.style.display = disp;
+      saveStateBtn.style.display = disp;
+      loadStateBtn.style.display = disp;
+    }
+
     function setSaveButtonsEnabled(enabled) {
       saveStateBtn.disabled = !enabled;
       loadStateBtn.disabled = !enabled;
@@ -2190,7 +2641,6 @@
       let serverSaved = false;
 
       try {
-        // 1. Sauvegarde Safari native (pour les slots manuels 1..3)
         if (slot >= 1 && typeof gm.quickSave === "function") {
           try {
             await Promise.resolve(gm.quickSave(slot));
@@ -2198,7 +2648,6 @@
           } catch (_) {}
         }
 
-        // 2. Extraction binaire de l'état pour sauvegarde persistante appareil (IndexedDB) + serveur
         if (typeof gm.getState === "function") {
           const rawState = await Promise.resolve(gm.getState());
           if (rawState && rawState.byteLength > 0) {
@@ -2219,7 +2668,8 @@
                   size: bytes.byteLength,
                   updatedAt: Date.now()
                 },
-                copyBuf
+                copyBuf,
+                false
               );
               deviceSaved = true;
             } catch (_) {}
@@ -2265,7 +2715,6 @@
         return false;
       }
 
-      // 1. Priorité au stockage appareil (IndexedDB)
       if (typeof gm.loadState === "function") {
         try {
           const saveId = currentGameInfo.key + "__slot" + slot;
@@ -2278,7 +2727,6 @@
         } catch (_) {}
       }
 
-      // 2. Sinon serveur Python local si actif
       if (hasPythonServer && location.protocol.startsWith("http") && typeof gm.loadState === "function") {
         try {
           const url = "/api/saves/file?game=" + encodeURIComponent(currentGameInfo.key) + "&slot=" + slot;
@@ -2292,7 +2740,6 @@
         } catch (_) {}
       }
 
-      // 3. Repli Safari natif (slots 1..3)
       if (slot >= 1 && typeof gm.quickLoad === "function") {
         try {
           await Promise.resolve(gm.quickLoad(slot));
@@ -2386,7 +2833,6 @@
       releaseAllPadInputs();
     });
 
-    // Sur iOS Safari, certains AudioContext attendent le 1er geste tactile après retour sur l'onglet
     document.getElementById("player-shell").addEventListener("pointerdown", () => {
       resumeTrackedAudio();
     }, { capture: true, passive: true });
@@ -2437,6 +2883,24 @@
       });
     }
 
+    function teardownExternalView() {
+      const extView = document.getElementById("external-view");
+      const extIframe = document.getElementById("external-iframe");
+      const extFallback = document.getElementById("external-fallback");
+      const mount = document.getElementById("emu-mount");
+      if (extIframe) {
+        extIframe.style.display = "none";
+        extIframe.removeAttribute("srcdoc");
+        extIframe.src = "about:blank";
+      }
+      if (extFallback) {
+        extFallback.style.display = "none";
+        extFallback.innerHTML = "";
+      }
+      if (extView) extView.style.display = "none";
+      if (mount) mount.classList.remove("ext-active");
+    }
+
     function enterPlayingMode() {
       isSoundMuted = true;
       applyMuteState();
@@ -2451,19 +2915,323 @@
         clearInterval(autoSaveIntervalId);
         autoSaveIntervalId = null;
       }
+      teardownExternalView();
+      activeEngineMode = "none";
     }
 
-    function launchEmulatorJS(gameUrl, gameName, core) {
+    // --- Moteur isolé pour 3DS (Azahar/sandbox), PS2 (WASM indépendant), Wii (Dolphin serveur) ---
+    function launchIsolatedEngine(core, gameUrl, gameName) {
+      if (chip8Raf) cancelAnimationFrame(chip8Raf);
+      teardownExternalView();
+      releaseAllPadInputs();
+
+      activeEngineMode = "external";
+      emulatorReady = false;
+      currentGameInfo = { name: gameName || core.toUpperCase(), core: core, key: makeGameSaveKey(gameName || core, core) };
+
+      enterPlayingMode();
+      setSaveControlsVisible(false);
+      document.getElementById("playing-title").textContent = (gameName || core.toUpperCase()) + " [" + core.toUpperCase() + " · Isolé]";
+      document.getElementById("chip8-view").style.display = "none";
+      document.getElementById("game").style.display = "none";
+      document.getElementById("emu-mount").classList.add("ext-active");
+
+      const extView = document.getElementById("external-view");
+      const extToolbar = document.getElementById("external-toolbar");
+      const extIframe = document.getElementById("external-iframe");
+      const extFallback = document.getElementById("external-fallback");
+      extView.style.display = "flex";
+
+      // Manette tactile disponible en option (masquée par défaut pour ne pas bloquer l'UI externe)
+      padToggleBtn.style.display = "inline-block";
+      padVisible = false;
+      buildConsolePad(core);
+      syncPadVisibility();
+
+      const hasWasm = typeof WebAssembly === "object";
+      const hasSab = typeof SharedArrayBuffer !== "undefined" && Boolean(window.crossOriginIsolated);
+
+      function showIframeUrl(url) {
+        extFallback.style.display = "none";
+        extIframe.removeAttribute("srcdoc");
+        extIframe.src = url;
+        extIframe.style.display = "block";
+      }
+
+      function showIframeSrcdoc(html) {
+        extFallback.style.display = "none";
+        extIframe.removeAttribute("src");
+        extIframe.srcdoc = html;
+        extIframe.style.display = "block";
+      }
+
+      function showFallback(html) {
+        extIframe.style.display = "none";
+        extIframe.removeAttribute("srcdoc");
+        extIframe.src = "about:blank";
+        extFallback.innerHTML = html;
+        extFallback.style.display = "block";
+      }
+
+      extToolbar.innerHTML = "";
+
+      // --- 3DS (Azahar / Sandbox EmulatorJS) ---
+      if (core === "3ds") {
+        const cfg = engineConfig["3ds"] || { mode: "ejs_sandbox", url: "" };
+        const badge = document.createElement("span");
+        badge.className = "badge " + (hasSab ? "ok" : "warn");
+        badge.textContent = hasSab ? "3DS · SAB OK" : "3DS · Sans SharedArrayBuffer";
+
+        const modeSel = document.createElement("select");
+        modeSel.className = "ext-select";
+        modeSel.innerHTML =
+          '<option value="ejs_sandbox">Core EmulatorJS (isolé)</option>' +
+          '<option value="remote">Azahar / Serveur URL</option>';
+        modeSel.value = cfg.mode || "ejs_sandbox";
+
+        const urlInput = document.createElement("input");
+        urlInput.type = "url";
+        urlInput.className = "ext-input";
+        urlInput.placeholder = "URL Azahar Web ou serveur 3DS...";
+        urlInput.value = cfg.url || "";
+
+        const runBtn = document.createElement("button");
+        runBtn.type = "button";
+        runBtn.className = "ext-btn primary";
+        runBtn.textContent = "▶ Lancer";
+
+        const openTabBtn = document.createElement("a");
+        openTabBtn.className = "ext-btn";
+        openTabBtn.target = "_blank";
+        openTabBtn.rel = "noopener noreferrer";
+        openTabBtn.textContent = "↗ Onglet";
+        openTabBtn.style.display = "none";
+
+        function run3DS() {
+          engineConfig["3ds"].mode = modeSel.value;
+          engineConfig["3ds"].url = urlInput.value.trim();
+          saveEngineConfig(engineConfig);
+
+          if (modeSel.value === "remote") {
+            const rawUrl = engineConfig["3ds"].url;
+            if (!rawUrl) {
+              openTabBtn.style.display = "none";
+              showFallback(
+                "<h3>Nintendo 3DS — Azahar / Serveur externe</h3>" +
+                "<p>Renseignez l'URL de votre instance Azahar/Citra (ou flux distant) dans la barre ci-dessus puis cliquez sur <strong>▶ Lancer</strong>.</p>" +
+                "<p>Ce moteur tourne dans un conteneur isolé : même si le chargement échoue, toutes les autres consoles restent intactes.</p>"
+              );
+              return;
+            }
+            const resolved = rawUrl.replace(/\{rom\}/g, encodeURIComponent(gameName || ""));
+            openTabBtn.href = resolved;
+            openTabBtn.style.display = "inline-flex";
+            showIframeUrl(resolved);
+            return;
+          }
+
+          openTabBtn.style.display = "none";
+          if (!gameUrl) {
+            showFallback(
+              "<h3>Nintendo 3DS — Mode Core isolé</h3>" +
+              "<p>Sélectionnez une ROM <code>.3ds</code> / <code>.cci</code> dans votre bibliothèque pour tenter le lancement dans la sandbox EmulatorJS, ou basculez sur <strong>Azahar / Serveur URL</strong>.</p>" +
+              (!hasSab ? "<p><strong>Note :</strong> <code>SharedArrayBuffer</code> n'est pas actif sur cet hébergement (headers COOP/COEP absents), ce qui limite les cores 3DS WebAssembly.</p>" : "")
+            );
+            return;
+          }
+
+          // Exécution isolée dans une iframe srcdoc : zéro impact possible sur EmulatorJS principal
+          const safeUrl = JSON.stringify(gameUrl);
+          const safeName = JSON.stringify(gameName || "3DS");
+          const sandboxHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+            html,body,#game{margin:0;padding:0;width:100%;height:100%;background:#000;color:#e2e8f0;font-family:sans-serif;overflow:hidden}
+            #err{display:none;padding:18px;font-size:14px;line-height:1.5}
+          </style></head><body>
+            <div id="game"></div>
+            <div id="err"></div>
+            <script>
+              function fail(m){document.getElementById("game").style.display="none";var e=document.getElementById("err");e.style.display="block";e.innerHTML="<h3>Core 3DS indisponible</h3><p>"+m+"</p><p>Les autres consoles de RetroPad ne sont pas affectées. Vous pouvez basculer sur le mode Azahar / Serveur URL dans la barre supérieure.</p>";}
+              window.addEventListener("error",function(ev){fail("Erreur runtime 3DS : "+(ev.message||"inconnue"));});
+              window.EJS_player="#game";
+              window.EJS_core="citra";
+              window.EJS_gameUrl=${safeUrl};
+              window.EJS_gameName=${safeName};
+              window.EJS_language="fr";
+              window.EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";
+              window.EJS_startOnLoaded=true;
+              var s=document.createElement("script");
+              s.src="https://cdn.emulatorjs.org/stable/data/loader.js";
+              s.onerror=function(){fail("Impossible de charger le loader EmulatorJS.");};
+              document.body.appendChild(s);
+            <\/script></body></html>`;
+          showIframeSrcdoc(sandboxHtml);
+        }
+
+        runBtn.addEventListener("click", run3DS);
+        modeSel.addEventListener("change", run3DS);
+        extToolbar.append(badge, modeSel, urlInput, runBtn, openTabBtn);
+        run3DS();
+        return;
+      }
+
+      // --- PS2 (Moteur WebAssembly indépendant : Play! WASM ou auto-hébergé) ---
+      if (core === "ps2") {
+        const wasmBadge = document.createElement("span");
+        wasmBadge.className = "badge " + (hasWasm ? "ok" : "exp");
+        wasmBadge.textContent = hasWasm ? "WASM OK" : "WASM indisponible";
+
+        const sabBadge = document.createElement("span");
+        sabBadge.className = "badge " + (hasSab ? "ok" : "warn");
+        sabBadge.textContent = hasSab ? "SharedArrayBuffer OK" : "SAB OFF (COOP/COEP)";
+
+        const urlInput = document.createElement("input");
+        urlInput.type = "url";
+        urlInput.className = "ext-input";
+        urlInput.placeholder = DEFAULT_PS2_WASM_URL;
+        urlInput.value = (engineConfig.ps2 && engineConfig.ps2.url) || DEFAULT_PS2_WASM_URL;
+
+        const runBtn = document.createElement("button");
+        runBtn.type = "button";
+        runBtn.className = "ext-btn primary";
+        runBtn.textContent = "↻ Charger";
+
+        const openTabBtn = document.createElement("a");
+        openTabBtn.className = "ext-btn";
+        openTabBtn.target = "_blank";
+        openTabBtn.rel = "noopener noreferrer";
+        openTabBtn.textContent = "↗ Nouvel onglet";
+
+        function runPS2() {
+          const targetUrl = urlInput.value.trim() || DEFAULT_PS2_WASM_URL;
+          engineConfig.ps2.url = targetUrl;
+          saveEngineConfig(engineConfig);
+          openTabBtn.href = targetUrl;
+
+          if (!hasWasm) {
+            showFallback(
+              "<h3>PlayStation 2 — WebAssembly indisponible</h3>" +
+              "<p>Ce navigateur ne supporte pas WebAssembly. Les autres consoles hors-ligne restent fonctionnelles.</p>"
+            );
+            return;
+          }
+          showIframeUrl(targetUrl);
+          if (gameName) {
+            showPlayerToast("Play! WASM chargé : sélectionnez votre ISO dans le moteur si demandé (" + gameName + ")", 4200);
+          }
+        }
+
+        runBtn.addEventListener("click", runPS2);
+        extToolbar.append(wasmBadge, sabBadge, urlInput, runBtn, openTabBtn);
+        runPS2();
+        return;
+      }
+
+      // --- Wii (Dolphin sur serveur externe) ---
+      if (core === "wii") {
+        const statusBadge = document.createElement("span");
+        statusBadge.className = "badge warn";
+        statusBadge.textContent = "Wii · Serveur Dolphin";
+
+        const urlInput = document.createElement("input");
+        urlInput.type = "url";
+        urlInput.className = "ext-input";
+        urlInput.placeholder = "https://dolphin.mon-serveur.fr/ (ou http://IP:port)";
+        urlInput.value = (engineConfig.wii && engineConfig.wii.url) || "";
+
+        const connectBtn = document.createElement("button");
+        connectBtn.type = "button";
+        connectBtn.className = "ext-btn primary";
+        connectBtn.textContent = "▶ Connecter";
+
+        const testBtn = document.createElement("button");
+        testBtn.type = "button";
+        testBtn.className = "ext-btn";
+        testBtn.textContent = "Tester";
+
+        const openTabBtn = document.createElement("a");
+        openTabBtn.className = "ext-btn";
+        openTabBtn.target = "_blank";
+        openTabBtn.rel = "noopener noreferrer";
+        openTabBtn.textContent = "↗ Nouvel onglet";
+        openTabBtn.style.display = "none";
+
+        function resolveWiiUrl(raw) {
+          const base = (raw || "").trim();
+          if (!base) return "";
+          return base.replace(/\{rom\}/g, encodeURIComponent(gameName || ""));
+        }
+
+        function runWii() {
+          const raw = urlInput.value.trim();
+          engineConfig.wii.url = raw;
+          saveEngineConfig(engineConfig);
+
+          if (!raw) {
+            statusBadge.className = "badge exp";
+            statusBadge.textContent = "Wii · Non configuré";
+            openTabBtn.style.display = "none";
+            showFallback(
+              "<h3>Nintendo Wii — Serveur Dolphin externe</h3>" +
+              "<p>La Wii n'est pas émulable directement en JavaScript/WASM dans Safari. Indiquez l'adresse de votre serveur distant hébergeant <strong>Dolphin</strong> (via Docker KasmVNC / noVNC / WebRTC / Moonlight Web) dans le champ ci-dessus.</p>" +
+              (gameName ? "<p>Jeu sélectionné : <strong>" + gameName.replace(/</g, "&lt;") + "</strong> (utilisez <code>{rom}</code> dans l'URL pour le passer en paramètre).</p>" : "") +
+              "<p>Si le serveur est éteint, cliquez simplement sur <strong>Retour</strong> : aucune autre console n'est affectée.</p>"
+            );
+            return;
+          }
+
+          const finalUrl = resolveWiiUrl(raw);
+          openTabBtn.href = finalUrl;
+          openTabBtn.style.display = "inline-flex";
+          statusBadge.className = "badge ok";
+          statusBadge.textContent = "Wii · Connecté (iframe)";
+          showIframeUrl(finalUrl);
+        }
+
+        testBtn.addEventListener("click", async () => {
+          const target = resolveWiiUrl(urlInput.value);
+          if (!target) {
+            showPlayerToast("Entrez d'abord l'URL de votre serveur Dolphin.", 2400);
+            return;
+          }
+          statusBadge.className = "badge warn";
+          statusBadge.textContent = "Test en cours...";
+          try {
+            await fetchWithTimeout(target, { mode: "no-cors" }, 3000);
+            statusBadge.className = "badge ok";
+            statusBadge.textContent = "Serveur joignable";
+            showPlayerToast("Serveur Dolphin joignable.", 2200);
+          } catch (_) {
+            statusBadge.className = "badge exp";
+            statusBadge.textContent = "Serveur hors ligne";
+            showPlayerToast("Impossible de joindre le serveur Dolphin (vérifiez HTTPS / pare-feu).", 3400);
+          }
+        });
+
+        connectBtn.addEventListener("click", runWii);
+        extToolbar.append(statusBadge, urlInput, connectBtn, testBtn, openTabBtn);
+        runWii();
+      }
+    }
+
+    async function launchEmulatorJS(gameUrl, gameName, core) {
+      if (ISOLATED_CORES.has(core)) {
+        launchIsolatedEngine(core, gameUrl, gameName);
+        return;
+      }
+
       if (location.protocol === "file:") {
         showError(
           "Safari iPad bloque souvent WebAssembly en file://. Ouvrez l'émulateur via GitHub Pages (https://) ou via emulator.py (http://localhost:8080)."
         );
       }
+      teardownExternalView();
+      activeEngineMode = "ejs";
       emulatorReady = false;
       currentGameInfo = { name: gameName, core: core, key: makeGameSaveKey(gameName, core) };
+      setSaveControlsVisible(true);
       setSaveButtonsEnabled(false);
       enterPlayingMode();
-      document.getElementById("playing-title").textContent = gameName + " [" + core + "]";
+      document.getElementById("playing-title").textContent = gameName + " [" + (core === "psx" ? "psx · PCSX-ReARMed" : core) + "]";
       document.getElementById("chip8-view").style.display = "none";
       document.getElementById("game").style.display = "block";
       padToggleBtn.style.display = "inline-block";
@@ -2477,6 +3245,22 @@
           performSave(0, true);
         }
       }, 60000);
+
+      // BIOS PS1 optionnel uniquement pour la PlayStation 1
+      if (activeBiosBlobUrl) {
+        try { URL.revokeObjectURL(activeBiosBlobUrl); } catch (_) {}
+        activeBiosBlobUrl = null;
+      }
+      delete window.EJS_biosUrl;
+      if (core === "psx") {
+        try {
+          const biosBlob = await idbGetAppMeta("psx_bios_blob");
+          if (biosBlob) {
+            activeBiosBlobUrl = URL.createObjectURL(biosBlob);
+            window.EJS_biosUrl = activeBiosBlobUrl;
+          }
+        } catch (_) {}
+      }
 
       window.EJS_player = "#game";
       window.EJS_core = core;
@@ -2510,7 +3294,7 @@
         exitPlayingMode();
         releaseAllPadInputs();
         showError(
-          "Impossible de charger les cœurs EmulatorJS depuis cdn.emulatorjs.org (pas d'internet ou bloque). Essayez le bouton CHIP-8 Hors-ligne !"
+          "Impossible de charger les cœurs EmulatorJS depuis cdn.emulatorjs.org (pas d'internet ou bloqué). Essayez le bouton CHIP-8 Hors-ligne !"
         );
       };
       document.body.appendChild(script);
@@ -2520,105 +3304,14 @@
     let chip8Raf = null;
     let chip8AudioCtx = null;
 
-    function createChip8DemoRom() {
-      // Mini-jeu original "Raquette CHIP-8" : rebondissez la balle avec Gauche (4) / Droite (6)
-      const prog = new Uint8Array(0x200);
-      let pc = 0;
-      const emit = (op) => {
-        prog[pc++] = (op >> 8) & 0xff;
-        prog[pc++] = op & 0xff;
-      };
-      const spritesOffset = 0x120; // adresse réelle 0x200 + 0x120 = 0x320
-
-      // Init (0x200)
-      emit(0x00E0); // 0x200 CLS
-      emit(0x601C); // 0x202 V0 = 28 (paddle X)
-      emit(0x611D); // 0x204 V1 = 29 (paddle Y)
-      emit(0x6220); // 0x206 V2 = 32 (ball X)
-      emit(0x6308); // 0x208 V3 = 8  (ball Y)
-      emit(0x6401); // 0x20A V4 = 1  (ball VX)
-      emit(0x6501); // 0x20C V5 = 1  (ball VY)
-      emit(0xA320); // 0x20E I = 0x320 (paddle)
-      emit(0xD011); // 0x210 draw paddle
-      emit(0xA322); // 0x212 I = 0x322 (ball)
-      emit(0xD231); // 0x214 draw ball
-
-      // Main loop (0x216)
-      emit(0x6B01); // 0x216 VB = 1 (timer)
-      emit(0xFB15); // 0x218 DT = VB
-      // Wait DT (0x21A)
-      emit(0xFB07); // 0x21A VB = DT
-      emit(0x3B00); // 0x21C skip if VB == 0
-      emit(0x121A); // 0x21E jump 0x21A
-
-      // Erase old paddle & ball (0x220)
-      emit(0xA320); // 0x220 I = paddle
-      emit(0xD011); // 0x222 erase paddle
-      emit(0xA322); // 0x224 I = ball
-      emit(0xD231); // 0x226 erase ball
-
-      // Input Left key 4 (0x228)
-      emit(0x6A04); // 0x228 VA = 4
-      emit(0xEA9E); // 0x22A skip if key VA pressed
-      emit(0x1232); // 0x22C jump right check (0x232)
-      emit(0x3000); // 0x22E skip if V0 == 0
-      emit(0x70FF); // 0x230 V0 -= 1
-
-      // Input Right key 6 (0x232)
-      emit(0x6A06); // 0x232 VA = 6
-      emit(0xEA9E); // 0x234 skip if key VA pressed
-      emit(0x123C); // 0x236 jump ball move (0x23C)
-      emit(0x3038); // 0x238 skip if V0 == 56
-      emit(0x7001); // 0x23A V0 += 1
-
-      // Move ball (0x23C)
-      emit(0x8244); // 0x23C V2 += V4
-      emit(0x8354); // 0x23E V3 += V5
-      emit(0x4200); // 0x240 skip if V2 != 0
-      emit(0x6401); // 0x242 V4 = 1
-      emit(0x423F); // 0x244 skip if V2 != 63
-      emit(0x64FF); // 0x246 V4 = -1
-      emit(0x4300); // 0x248 skip if V3 != 0
-      emit(0x6501); // 0x24A V5 = 1
-      emit(0x431F); // 0x24C skip if V3 != 31
-      emit(0x1260); // 0x24E jump reset ball (0x260)
-
-      // Draw paddle & ball + check collision (0x250)
-      emit(0xA320); // 0x250 I = paddle
-      emit(0xD011); // 0x252 draw paddle
-      emit(0xA322); // 0x254 I = ball
-      emit(0xD231); // 0x256 draw ball (VF=1 if hit paddle)
-      emit(0x4F01); // 0x258 skip if VF != 1
-      emit(0x2268); // 0x25A call bounce (0x268)
-      emit(0x1216); // 0x25C jump main loop
-      emit(0x0000); // 0x25E padding
-
-      // Reset ball (0x260)
-      emit(0x6220); // 0x260 V2 = 32
-      emit(0x6304); // 0x262 V3 = 4
-      emit(0x6501); // 0x264 V5 = 1
-      emit(0x1250); // 0x266 jump draw (0x250)
-
-      // Bounce subroutine (0x268)
-      emit(0xD231); // 0x268 restore paddle pixel
-      emit(0x65FF); // 0x26A V5 = -1
-      emit(0x631C); // 0x26C V3 = 28
-      emit(0xD231); // 0x26E draw ball at Y=28
-      emit(0x6704); // 0x270 V7 = 4
-      emit(0xF718); // 0x272 ST = V7 (beep)
-      emit(0x00EE); // 0x274 RET
-
-      // Sprites at 0x320 (offset 0x120)
-      prog[spritesOffset] = 0xFF;     // Paddle 8x1
-      prog[spritesOffset + 2] = 0x80; // Ball 1x1
-      return prog.slice(0, spritesOffset + 4);
-    }
-
     function launchChip8(romBytes, title) {
       if (chip8Raf) cancelAnimationFrame(chip8Raf);
+      teardownExternalView();
+      activeEngineMode = "chip8";
       releaseAllPadInputs();
       padEl.classList.remove("visible");
       padToggleBtn.style.display = "none";
+      setSaveControlsVisible(false);
       enterPlayingMode();
       document.getElementById("playing-title").textContent = title + " [CHIP-8 Hors-ligne]";
       document.getElementById("game").style.display = "none";
@@ -2817,19 +3510,24 @@
       chip8Raf = requestAnimationFrame(frame);
     }
 
-    const VALID_ROM_EXTS = new Set(Object.keys(EXT_TO_CORE).concat(["zip", "7z", "iso", "cue", "bin", "chd", "pbp"]));
+    const VALID_ROM_EXTS = new Set(Object.keys(EXT_TO_CORE).concat([
+      "zip", "7z", "iso", "cue", "bin", "chd", "pbp", "cso",
+      "wbfs", "rvz", "gcm", "wad", "3ds", "cci", "cxi", "cia"
+    ]));
 
     function makeDeviceRomId(file, customRelPath) {
       const rel = customRelPath || file.webkitRelativePath || file.name;
       return rel + "::" + file.size;
     }
 
+    // Protection RAM iPad : au-delà de 150 Mo, stockage en Blob direct (ou session si quota plein)
+    const LARGE_ROM_THRESHOLD = 150 * 1024 * 1024;
+
     async function saveFileToDeviceLibrary(file, customRelPath) {
       const ext = (file.name.split(".").pop() || "").toLowerCase();
       if (!VALID_ROM_EXTS.has(ext)) return null;
       const core = detectCoreFromName(file.name) || selectedCore;
       const relPath = customRelPath || file.webkitRelativePath || file.name;
-      const buf = await file.arrayBuffer();
       const id = makeDeviceRomId(file, relPath);
       const meta = {
         id: id,
@@ -2839,26 +3537,53 @@
         size: file.size,
         updatedAt: Date.now()
       };
-      await idbPutPair("rom_meta", "rom_data", meta, buf);
+
+      if (file.size > LARGE_ROM_THRESHOLD) {
+        try {
+          await idbPutPair("rom_meta", "rom_data", meta, file, true);
+        } catch (_) {
+          sessionRoms.set(id, { meta: meta, file: file });
+        }
+        return meta;
+      }
+
+      const buf = await file.arrayBuffer();
+      await idbPutPair("rom_meta", "rom_data", meta, buf, false);
       return meta;
     }
 
     async function launchFromDeviceMeta(meta) {
-      const rec = await idbGet("rom_data", meta.id);
-      if (!rec || !rec.buffer) {
-        showError("Jeu introuvable dans la mémoire de l'appareil. Réimportez-le.");
-        return;
-      }
       const core = meta.core || selectedCore;
+      const sess = sessionRoms.get(meta.id);
+      let blob = sess ? sess.file : null;
+      let rawBuffer = null;
+
+      if (!blob) {
+        const rec = await idbGet("rom_data", meta.id);
+        if (!rec || (!rec.buffer && !rec.blob)) {
+          showError("Jeu introuvable dans la mémoire de l'appareil. Réimportez-le.");
+          return;
+        }
+        if (rec.blob) blob = rec.blob;
+        else rawBuffer = rec.buffer;
+      }
+
       if (core === "chip8_offline") {
-        launchChip8(new Uint8Array(rec.buffer), meta.name);
+        const bytes = rawBuffer ? new Uint8Array(rawBuffer) : new Uint8Array(await blob.arrayBuffer());
+        launchChip8(bytes, meta.name);
         return;
       }
+
       if (activeBlobUrl) {
         try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
       }
-      activeBlobUrl = URL.createObjectURL(new Blob([rec.buffer]));
-      launchEmulatorJS(activeBlobUrl, meta.name, core);
+      activeBlobUrl = URL.createObjectURL(blob || new Blob([rawBuffer]));
+
+      if (ISOLATED_CORES.has(core)) {
+        launchIsolatedEngine(core, activeBlobUrl, meta.name);
+      } else {
+        await launchEmulatorJS(activeBlobUrl, meta.name, core);
+      }
     }
 
     async function collectEntriesFromDirHandle(dirHandle, prefix) {
@@ -2888,7 +3613,7 @@
       statusBox.style.display = "none";
       await requestPersistentStorage();
 
-      let existingIds = new Set();
+      let existingIds = new Set(Array.from(sessionRoms.keys()));
       try {
         const metas = await idbGetAll("rom_meta");
         metas.forEach((m) => existingIds.add(m.id));
@@ -2936,7 +3661,7 @@
       if (launchIfSingle && entries.length === 1) {
         if (!firstMeta) {
           const singleId = makeDeviceRomId(entries[0].file, entries[0].relPath);
-          firstMeta = await idbGet("rom_meta", singleId);
+          firstMeta = (sessionRoms.get(singleId) && sessionRoms.get(singleId).meta) || await idbGet("rom_meta", singleId);
         }
         if (firstMeta) await launchFromDeviceMeta(firstMeta);
       }
@@ -2980,7 +3705,6 @@
           if (err && err.name === "AbortError") return;
         }
       }
-      // Safari iPadOS : ouvre le sélecteur de dossier système (webkitdirectory) en 1 tap
       document.getElementById("rom-dir-input").click();
     }
 
@@ -3012,6 +3736,11 @@
     });
 
     document.getElementById("btn-back").addEventListener("click", async () => {
+      if (activeEngineMode === "external") {
+        releaseAllPadInputs();
+        exitPlayingMode();
+        return;
+      }
       if (autoSaveEnabled && emulatorReady) {
         await performSave(0, true);
       }
@@ -3029,6 +3758,110 @@
       exitPlayingMode();
       location.reload();
     });
+
+    // --- Modale Configuration Moteurs (PS1 / 3DS / PS2 / Wii) ---
+    (function setupEnginesModal() {
+      const modal = document.getElementById("engines-modal");
+      const openBtn = document.getElementById("btn-engines-modal");
+      const closeBtn = document.getElementById("btn-close-engines");
+      const saveBtn = document.getElementById("btn-save-engines");
+      const biosInput = document.getElementById("psx-bios-input");
+      const clearBiosBtn = document.getElementById("btn-clear-psx-bios");
+      const biosBadge = document.getElementById("badge-ps1-bios");
+      const ps2SabBadge = document.getElementById("badge-ps2-sab");
+      const cfg3dsMode = document.getElementById("cfg-3ds-mode");
+      const cfg3dsUrl = document.getElementById("cfg-3ds-url");
+      const cfgPs2Url = document.getElementById("cfg-ps2-url");
+      const cfgWiiUrl = document.getElementById("cfg-wii-url");
+
+      async function syncModalState() {
+        engineConfig = loadEngineConfig();
+        cfg3dsMode.value = engineConfig["3ds"].mode || "ejs_sandbox";
+        cfg3dsUrl.value = engineConfig["3ds"].url || "";
+        cfgPs2Url.value = engineConfig.ps2.url || DEFAULT_PS2_WASM_URL;
+        cfgWiiUrl.value = engineConfig.wii.url || "";
+
+        const hasSab = typeof SharedArrayBuffer !== "undefined" && Boolean(window.crossOriginIsolated);
+        ps2SabBadge.className = "badge " + (hasSab ? "ok" : "warn");
+        ps2SabBadge.textContent = hasSab ? "WASM + SAB OK" : "WASM OK · SAB OFF";
+
+        try {
+          const biosName = await idbGetAppMeta("psx_bios_name");
+          if (biosName) {
+            biosBadge.className = "badge ok";
+            biosBadge.textContent = "BIOS : " + biosName;
+            clearBiosBtn.style.display = "inline-block";
+          } else {
+            biosBadge.className = "badge ok";
+            biosBadge.textContent = "BIOS HLE intégré";
+            clearBiosBtn.style.display = "none";
+          }
+        } catch (_) {}
+      }
+
+      function persistInputs() {
+        engineConfig["3ds"].mode = cfg3dsMode.value;
+        engineConfig["3ds"].url = cfg3dsUrl.value.trim();
+        engineConfig.ps2.url = cfgPs2Url.value.trim() || DEFAULT_PS2_WASM_URL;
+        engineConfig.wii.url = cfgWiiUrl.value.trim();
+        saveEngineConfig(engineConfig);
+      }
+
+      openBtn.addEventListener("click", async () => {
+        await syncModalState();
+        modal.classList.add("open");
+      });
+      closeBtn.addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+
+      saveBtn.addEventListener("click", () => {
+        persistInputs();
+        modal.classList.remove("open");
+      });
+
+      document.getElementById("btn-reset-ps2-url").addEventListener("click", () => {
+        cfgPs2Url.value = DEFAULT_PS2_WASM_URL;
+      });
+
+      document.getElementById("btn-launch-3ds-direct").addEventListener("click", () => {
+        persistInputs();
+        modal.classList.remove("open");
+        launchIsolatedEngine("3ds", null, "Nintendo 3DS");
+      });
+      document.getElementById("btn-launch-ps2-direct").addEventListener("click", () => {
+        persistInputs();
+        modal.classList.remove("open");
+        launchIsolatedEngine("ps2", null, "PlayStation 2 (Play! WASM)");
+      });
+      document.getElementById("btn-launch-wii-direct").addEventListener("click", () => {
+        persistInputs();
+        modal.classList.remove("open");
+        launchIsolatedEngine("wii", null, "Nintendo Wii (Dolphin)");
+      });
+
+      biosInput.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          await idbSetAppMeta("psx_bios_blob", f);
+          await idbSetAppMeta("psx_bios_name", f.name);
+          await syncModalState();
+        } catch (_) {
+          showError("Impossible d'enregistrer le BIOS PS1 dans la mémoire locale.");
+        }
+        e.target.value = "";
+      });
+
+      clearBiosBtn.addEventListener("click", async () => {
+        try {
+          await idbDeleteAppMeta("psx_bios_blob");
+          await idbDeleteAppMeta("psx_bios_name");
+          await syncModalState();
+        } catch (_) {}
+      });
+    })();
 
     // Interface Netflix / PlayStation : Hero dynamique + Disquettes + Mini tiroir sauvegardes
     (function setupLibraryAndSaves() {
@@ -3059,6 +3892,7 @@
         gba:      { label: "GBA", c1: "#4338ca", c2: "#1e1b4b", accent: "#818cf8", sys: "Nintendo - Game Boy Advance" },
         n64:      { label: "N64", c1: "#1f2937", c2: "#0f172a", accent: "#facc15", sys: "Nintendo - Nintendo 64" },
         nds:      { label: "NDS", c1: "#1e293b", c2: "#090d16", accent: "#38bdf8", sys: "Nintendo - Nintendo DS" },
+        "3ds":    { label: "3DS", c1: "#991b1b", c2: "#1f0a12", accent: "#fb7185", sys: "Nintendo - Nintendo 3DS" },
         vb:       { label: "Virtual Boy", c1: "#7f1d1d", c2: "#1c0909", accent: "#f87171", sys: "Nintendo - Virtual Boy" },
         segaMD:   { label: "Mega Drive", c1: "#18181b", c2: "#09090b", accent: "#ef4444", sys: "Sega - Mega Drive - Genesis" },
         segaMS:   { label: "Master System", c1: "#27272a", c2: "#111113", accent: "#38bdf8", sys: "Sega - Master System - Mark III" },
@@ -3066,7 +3900,9 @@
         segaCD:   { label: "Sega CD", c1: "#1e3a8a", c2: "#0f172a", accent: "#60a5fa", sys: "Sega - Mega-CD - Sega CD" },
         sega32x:  { label: "Sega 32X", c1: "#27272a", c2: "#09090b", accent: "#facc15", sys: "Sega - 32X" },
         segaSaturn:{ label: "Saturn", c1: "#1e293b", c2: "#090d16", accent: "#60a5fa", sys: "Sega - Saturn" },
-        psx:      { label: "PlayStation", c1: "#1d4ed8", c2: "#0f172a", accent: "#60a5fa", sys: "Sony - PlayStation" },
+        psx:      { label: "PS1", c1: "#1d4ed8", c2: "#0f172a", accent: "#60a5fa", sys: "Sony - PlayStation" },
+        ps2:      { label: "PS2", c1: "#1e3a8a", c2: "#020617", accent: "#38bdf8", sys: "Sony - PlayStation 2" },
+        wii:      { label: "Wii", c1: "#334155", c2: "#0f172a", accent: "#22d3ee", sys: "Nintendo - Wii" },
         arcade:   { label: "Arcade", c1: "#7c2d12", c2: "#1c0d07", accent: "#fb923c", sys: "MAME" },
         mame2003: { label: "MAME", c1: "#7c2d12", c2: "#1c0d07", accent: "#fb923c", sys: "MAME" },
         pce:      { label: "PC Engine", c1: "#334155", c2: "#0f172a", accent: "#fb7185", sys: "NEC - PC Engine - TurboGrafx 16" },
@@ -3136,6 +3972,7 @@
       }
 
       function formatSizeBytes(bytes) {
+        if (bytes >= 1024 * 1024 * 1024) return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " Go";
         if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " Mo";
         return Math.max(1, Math.round(bytes / 1024)) + " Ko";
       }
@@ -3186,8 +4023,10 @@
           const resp = await fetch(rom.url);
           const buf = new Uint8Array(await resp.arrayBuffer());
           launchChip8(buf, rom.name);
+        } else if (ISOLATED_CORES.has(core)) {
+          launchIsolatedEngine(core, rom.url, rom.name);
         } else {
-          launchEmulatorJS(rom.url, rom.name, core);
+          await launchEmulatorJS(rom.url, rom.name, core);
         }
       }
 
@@ -3217,7 +4056,19 @@
           dirBtn.textContent = "Choisir dossier ROM";
           dirBtn.addEventListener("click", () => pickAndSyncRomDirectory(false));
 
-          heroActionsEl.append(fileBtn, dirBtn);
+          const ps2Btn = document.createElement("button");
+          ps2Btn.type = "button";
+          ps2Btn.className = "ghost-btn";
+          ps2Btn.textContent = "PS2 WASM";
+          ps2Btn.addEventListener("click", () => launchIsolatedEngine("ps2", null, "PlayStation 2 (Play! WASM)"));
+
+          const wiiBtn = document.createElement("button");
+          wiiBtn.type = "button";
+          wiiBtn.className = "ghost-btn";
+          wiiBtn.textContent = "Wii Dolphin";
+          wiiBtn.addEventListener("click", () => launchIsolatedEngine("wii", null, "Nintendo Wii (Dolphin)"));
+
+          heroActionsEl.append(fileBtn, dirBtn, ps2Btn, wiiBtn);
           return;
         }
 
@@ -3246,6 +4097,15 @@
         sizeSpan.textContent = formatSizeBytes(rom.sizeBytes);
         heroMetaEl.append(sysTag, sizeSpan);
 
+        if (ISOLATED_CORES.has(core)) {
+          const expTag = document.createElement("span");
+          expTag.className = "hero-tag";
+          expTag.style.background = "rgba(251, 191, 36, 0.22)";
+          expTag.style.color = "#fde68a";
+          expTag.textContent = core === "wii" ? "Serveur externe" : "Moteur isolé";
+          heroMetaEl.appendChild(expTag);
+        }
+
         const gameKey = makeGameSaveKey(rom.name, core);
         if (allSavesSet.has(gameKey)) {
           const saveTag = document.createElement("span");
@@ -3265,13 +4125,38 @@
         playBtn.addEventListener("click", () => launchRom(rom));
         heroActionsEl.appendChild(playBtn);
 
+        // Permet de réassigner facilement la console d'un .iso / .bin / .zip
+        const corePicker = document.createElement("select");
+        corePicker.className = "ghost-btn";
+        corePicker.title = "Changer la console de ce jeu";
+        CONSOLES.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name.split(" (")[0];
+          if (c.id === core) opt.selected = true;
+          corePicker.appendChild(opt);
+        });
+        corePicker.addEventListener("change", async () => {
+          rom.core = corePicker.value;
+          if (rom.rawMeta) {
+            rom.rawMeta.core = corePicker.value;
+            if (!sessionRoms.has(rom.id)) {
+              try { await idbUpdateRomMeta(rom.rawMeta); } catch (_) {}
+            }
+          }
+          renderRomFilters();
+          renderRomItems();
+        });
+        heroActionsEl.appendChild(corePicker);
+
         if (rom.source === "device") {
           const rmBtn = document.createElement("button");
           rmBtn.type = "button";
           rmBtn.className = "ghost-btn";
           rmBtn.textContent = "Retirer";
           rmBtn.addEventListener("click", async () => {
-            await idbDeletePair("rom_meta", "rom_data", rom.id);
+            sessionRoms.delete(rom.id);
+            try { await idbDeletePair("rom_meta", "rom_data", rom.id); } catch (_) {}
             if (selectedRomId === rom.id) selectedRomId = null;
             loadRomLibrary();
           });
@@ -3372,7 +4257,6 @@
 
         if (filtered.length === 0) return;
 
-        // En vue "Tout" sans recherche : carrousel horizontal Netflix/PS + rangées par console
         if (activeFilter === "all" && !query) {
           const mainShelf = document.createElement("section");
           mainShelf.className = "shelf-section";
@@ -3408,7 +4292,6 @@
           return;
         }
 
-        // En recherche ou filtre console : grille style YouTube
         const grid = document.createElement("div");
         grid.className = "shelf-grid";
         filtered.forEach((rom) => grid.appendChild(makeGameCard(rom)));
@@ -3417,9 +4300,26 @@
 
       async function loadRomLibrary() {
         const combined = [];
+        const seenIds = new Set();
+
+        sessionRoms.forEach((entry) => {
+          const m = entry.meta;
+          seenIds.add(m.id);
+          combined.push({
+            id: m.id,
+            name: m.name,
+            core: m.core || detectCoreFromName(m.name),
+            sizeBytes: m.size || 0,
+            source: "device",
+            rawMeta: m
+          });
+        });
+
         try {
           const deviceMetas = await idbGetAll("rom_meta");
           deviceMetas.forEach((m) => {
+            if (seenIds.has(m.id)) return;
+            seenIds.add(m.id);
             combined.push({
               id: m.id,
               name: m.name,
@@ -3617,7 +4517,8 @@
           "save_meta",
           "save_data",
           { id: saveId, gameKey: gameKey, name: rawName, core: core, slot: slot, size: buf.byteLength, updatedAt: Date.now() },
-          buf
+          buf,
+          false
         );
         e.target.value = "";
         loadSavesSummary();
