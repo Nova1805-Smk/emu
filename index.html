@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-title" content="RetroPad" />
   <link rel="manifest" href="manifest.json" />
   <title>RetroPad — Émulateur multiconsoles iPad</title>
-  <script src="coi-serviceworker.js"></script>
   <style>
     :root {
       --bg: #0b1024;
@@ -1362,7 +1361,7 @@
     <div id="status-box"></div>
 
     <section id="hero-stage" class="hero-stage">
-      <img id="hero-bg-img" class="hero-bg-img" alt="" crossorigin="anonymous" />
+      <img id="hero-bg-img" class="hero-bg-img" alt="" />
       <div class="hero-scrim"></div>
       <div class="hero-content">
         <div id="hero-disc" class="hero-disc"></div>
@@ -1433,6 +1432,18 @@
   </div>
 
   <script>
+    // Nettoie automatiquement coi-serviceworker s'il avait été installé précédemment
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => {
+          const url = (reg.active && reg.active.scriptURL) || (reg.installing && reg.installing.scriptURL) || (reg.waiting && reg.waiting.scriptURL) || "";
+          if (url.includes("coi-serviceworker")) {
+            reg.unregister().then((ok) => { if (ok) location.reload(); });
+          }
+        });
+      }).catch(() => {});
+    }
+
     // Contrôle audio natif (muet par défaut à chaque lancement / refresh, sans barre de volume)
     let isSoundMuted = true;
     const trackedAudioContexts = new Set();
@@ -1593,6 +1604,7 @@
     const DISC_CORES = new Set(["psx", "ps2", "wii", "segaCD", "segaSaturn"]);
     const PS2_WASM_URL = "https://purei.org/playjs/";
     const WII_SERVER_KEY = "retropad_wii_server_url";
+    const AZAHAR_SERVER_KEY = "retropad_3ds_server_url";
 
     let selectedCore = "gba";
     const coreSelectEl = document.getElementById("fallback-core-select");
@@ -2840,8 +2852,16 @@
         return;
       }
 
-      if (core === "wii") {
-        const mountWii = (rawUrl) => {
+      if (core === "wii" || core === "3ds") {
+        const is3ds = core === "3ds";
+        const storageKey = is3ds ? AZAHAR_SERVER_KEY : WII_SERVER_KEY;
+        const title = is3ds ? "Nintendo 3DS (Azahar — serveur externe)" : "Nintendo Wii (Dolphin — serveur externe)";
+        const desc = is3ds
+          ? "EmulatorJS ne propose pas de cœur 3DS en WebAssembly dans le navigateur. Indiquez l\'adresse de votre serveur Azahar/Citra externe (ex. KasmVNC / Moonlight Web) pour lancer vos jeux 3DS ici."
+          : "Entrez l\'adresse de votre serveur Dolphin externe pour ouvrir directement vos jeux Wii.";
+        const placeholder = is3ds ? "https://azahar.mon-serveur.fr/" : "https://dolphin.mon-serveur.fr/";
+
+        const mountRemote = (rawUrl) => {
           gameEl.innerHTML = "";
           const finalUrl = rawUrl.replace(/\{rom\}/g, encodeURIComponent(gameName || ""));
           const frame = document.createElement("iframe");
@@ -2853,9 +2873,9 @@
         };
 
         let savedUrl = "";
-        try { savedUrl = (localStorage.getItem(WII_SERVER_KEY) || "").trim(); } catch (_) {}
+        try { savedUrl = (localStorage.getItem(storageKey) || "").trim(); } catch (_) {}
         if (savedUrl) {
-          mountWii(savedUrl);
+          mountRemote(savedUrl);
           return;
         }
 
@@ -2863,26 +2883,26 @@
         box.className = "inline-setup-box";
         box.innerHTML =
           '<div class="inline-setup-card">' +
-            '<h3>Nintendo Wii (Dolphin)</h3>' +
-            '<p>Entrez l\'adresse de votre serveur Dolphin externe pour ouvrir directement vos jeux Wii.</p>' +
+            '<h3>' + title + '</h3>' +
+            '<p>' + desc + '</p>' +
             '<div class="inline-setup-row">' +
-              '<input id="wii-url-input" class="inline-setup-input" type="url" placeholder="https://dolphin.mon-serveur.fr/" />' +
-              '<button id="wii-url-go" class="mini-btn" type="button">Ouvrir</button>' +
+              '<input id="remote-url-input" class="inline-setup-input" type="url" placeholder="' + placeholder + '" />' +
+              '<button id="remote-url-go" class="mini-btn" type="button">Ouvrir</button>' +
             '</div>' +
           '</div>';
         gameEl.appendChild(box);
-        const inp = box.querySelector("#wii-url-input");
-        box.querySelector("#wii-url-go").addEventListener("click", () => {
+        const inp = box.querySelector("#remote-url-input");
+        box.querySelector("#remote-url-go").addEventListener("click", () => {
           const val = (inp.value || "").trim();
           if (!val) return;
-          try { localStorage.setItem(WII_SERVER_KEY, val); } catch (_) {}
-          mountWii(val);
+          try { localStorage.setItem(storageKey, val); } catch (_) {}
+          mountRemote(val);
         });
       }
     }
 
     function launchEmulatorJS(gameUrl, gameName, core) {
-      if (core === "ps2" || core === "wii") {
+      if (core === "3ds" || core === "ps2" || core === "wii") {
         launchInlineEngine(core, gameName);
         return;
       }
@@ -2913,23 +2933,10 @@
         }
       }, 60000);
 
-      // 3DS utilise le cœur officiel Azahar ("3ds") qui nécessite SharedArrayBuffer + extension .cci
-      let finalGameUrl = gameUrl;
-      let finalGameName = gameName;
-      if (core === "3ds") {
-        if (/\.3ds$/i.test(finalGameName)) {
-          finalGameName = finalGameName.replace(/\.3ds$/i, ".cci");
-        }
-        if (typeof SharedArrayBuffer === "undefined") {
-          showPlayerToast("3DS (Azahar) requiert coi-serviceworker.js à côté de index.html (rechargez la page).", 5000);
-        }
-      }
-
       window.EJS_player = "#game";
       window.EJS_core = core;
-      window.EJS_gameUrl = finalGameUrl;
-      window.EJS_gameName = finalGameName;
-      window.EJS_threads = (core === "3ds") && (typeof SharedArrayBuffer !== "undefined");
+      window.EJS_gameUrl = gameUrl;
+      window.EJS_gameName = gameName;
       window.EJS_language = "fr";
       window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
       window.EJS_startOnLoaded = true;
@@ -3318,45 +3325,15 @@
         launchChip8(bytes, meta.name);
         return;
       }
-      let launchBlob = blob || new Blob([rawBuffer]);
-      let launchName = meta.name;
-
-      // Décompression automatique en arrière-plan pour les ROMs 3DS en .zip
-      if (core === "3ds" && (meta.name.toLowerCase().endsWith(".zip") || await isZipBlob(launchBlob))) {
-        enterPlayingMode();
-        document.getElementById("playing-title").textContent = meta.name + " [3ds]";
-        document.getElementById("chip8-view").style.display = "none";
-        document.getElementById("game").style.display = "block";
-        showPlayerToast("Décompression du .zip 3DS en cours...", 60000);
-        try {
-          const extracted = await extract3dsRomFromZipBlob(launchBlob, meta.name);
-          if (extracted && extracted.blob && extracted.blob.size > 0) {
-            launchBlob = extracted.blob;
-            launchName = extracted.name;
-            showPlayerToast("ROM 3DS extraite : " + launchName, 2400);
-          } else {
-            showPlayerToast("Archive ZIP non décompressée, lancement direct...", 2600);
-          }
-        } catch (_) {
-          showPlayerToast("Décompression ZIP impossible sur cet appareil, lancement direct...", 3000);
-        }
+      if (core === "3ds" || core === "ps2" || core === "wii") {
+        launchInlineEngine(core, meta.name);
+        return;
       }
-
       if (activeBlobUrl) {
         try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
-        activeBlobUrl = null;
       }
-      if (core === "3ds") {
-        const azaharName = /\.3ds$/i.test(launchName) ? launchName.replace(/\.3ds$/i, ".cci") : launchName;
-        const romFile = (typeof File !== "undefined")
-          ? new File([launchBlob], azaharName, { type: "application/octet-stream" })
-          : URL.createObjectURL(launchBlob);
-        if (typeof romFile === "string") activeBlobUrl = romFile;
-        launchEmulatorJS(romFile, azaharName, core);
-      } else {
-        activeBlobUrl = URL.createObjectURL(launchBlob);
-        launchEmulatorJS(activeBlobUrl, launchName, core);
-      }
+      activeBlobUrl = URL.createObjectURL(blob || new Blob([rawBuffer]));
+      launchEmulatorJS(activeBlobUrl, meta.name, core);
     }
 
     async function collectEntriesFromDirHandle(dirHandle, prefix) {
@@ -3683,7 +3660,6 @@
 
         const artImg = document.createElement("img");
         artImg.className = "disc-art";
-        artImg.crossOrigin = "anonymous";
         artImg.loading = "lazy";
         artImg.alt = titleText;
 
@@ -3706,31 +3682,6 @@
           const resp = await fetch(rom.url);
           const buf = new Uint8Array(await resp.arrayBuffer());
           launchChip8(buf, rom.name);
-        } else if (core === "3ds" && rom.name.toLowerCase().endsWith(".zip")) {
-          enterPlayingMode();
-          document.getElementById("playing-title").textContent = rom.name + " [3ds]";
-          document.getElementById("chip8-view").style.display = "none";
-          document.getElementById("game").style.display = "block";
-          showPlayerToast("Décompression du .zip 3DS en cours...", 60000);
-          try {
-            const zipBlob = await fetch(rom.url).then((r) => r.blob());
-            const extracted = await extract3dsRomFromZipBlob(zipBlob, rom.name);
-            if (extracted && extracted.blob && extracted.blob.size > 0) {
-              if (activeBlobUrl) {
-                try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
-                activeBlobUrl = null;
-              }
-              const azaharName = /\.3ds$/i.test(extracted.name) ? extracted.name.replace(/\.3ds$/i, ".cci") : extracted.name;
-              const romFile = (typeof File !== "undefined")
-                ? new File([extracted.blob], azaharName, { type: "application/octet-stream" })
-                : URL.createObjectURL(extracted.blob);
-              if (typeof romFile === "string") activeBlobUrl = romFile;
-              showPlayerToast("ROM 3DS extraite : " + azaharName, 2400);
-              launchEmulatorJS(romFile, azaharName, "3ds");
-              return;
-            }
-          } catch (_) {}
-          launchEmulatorJS(rom.url, rom.name, core);
         } else {
           launchEmulatorJS(rom.url, rom.name, core);
         }
