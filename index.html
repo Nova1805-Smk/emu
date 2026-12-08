@@ -253,6 +253,21 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    select.hero-tag {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      padding: 4px 10px;
+    }
+    select.hero-tag option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
     .hero-title {
       margin: 0 0 14px;
       font-size: clamp(1.45rem, 3.2vw, 2.35rem);
@@ -1444,7 +1459,9 @@
       { id: "gb", name: "Game Boy / Color", exts: ".gb .gbc .zip" },
       { id: "gba", name: "Game Boy Advance", exts: ".gba .zip" },
       { id: "n64", name: "Nintendo 64", exts: ".n64 .z64 .v64" },
-      { id: "nds", name: "Nintendo DS", exts: ".nds .zip" },
+      { id: "desmume2015", name: "Nintendo DS (DeSmuME 2015)", exts: ".nds .zip" },
+      { id: "desmume", name: "Nintendo DS (DeSmuME)", exts: ".nds .zip" },
+      { id: "nds", name: "Nintendo DS (melonDS)", exts: ".nds .zip" },
       { id: "vb", name: "Virtual Boy", exts: ".vb .zip" },
       { id: "segaMD", name: "Mega Drive / Genesis", exts: ".md .gen .smd .zip" },
       { id: "segaMS", name: "Master System", exts: ".sms .zip" },
@@ -1474,7 +1491,7 @@
       gb: "gb", gbc: "gb",
       gba: "gba",
       n64: "n64", z64: "n64", v64: "n64",
-      nds: "nds",
+      nds: "desmume2015",
       vb: "vb",
       md: "segaMD", gen: "segaMD", smd: "segaMD",
       sms: "segaMS",
@@ -1723,7 +1740,8 @@
     };
 
     const CORE_TO_PRESET = {
-      nes: "nes", snes: "snes", gb: "gb", gba: "gba", n64: "n64", nds: "nds", vb: "gba",
+      nes: "nes", snes: "snes", gb: "gb", gba: "gba", n64: "n64",
+      nds: "nds", desmume: "nds", desmume2015: "nds", melonds: "nds", vb: "gba",
       segaMD: "sega6", segaCD: "sega6", sega32x: "sega6", segaSaturn: "segaSaturn",
       segaMS: "sega2", segaGG: "sega2", psx: "psx", arcade: "arcade", mame2003: "arcade",
       pce: "pce", atari2600: "atari1", atari5200: "atari2", atari7800: "atari2",
@@ -2093,6 +2111,26 @@
         const req = tx.objectStore(storeName).get(key);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbPutRecord(storeName, record) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbDeleteRecord(storeName, key) {
+      const db = await openDeviceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
       });
     }
 
@@ -2485,6 +2523,7 @@
       window.EJS_language = "fr";
       window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
       window.EJS_startOnLoaded = true;
+      window.EJS_threads = false;
       window.EJS_volume = 1;
       window.EJS_defaultOptions = { "save-state-location": "browser" };
       window.EJS_ready = async function() {
@@ -2501,6 +2540,18 @@
       };
       window.EJS_virtualGamepad = false;
       window.EJS_VirtualGamepadSettings = [];
+
+      const reportPlayerRuntimeError = (rawMsg) => {
+        if (!document.body.classList.contains("playing")) return;
+        const msg = String(rawMsg || "");
+        if (/out of memory|rangeerror|allocation failed|memory access|aborted|wasm/i.test(msg)) {
+          showPlayerToast("Mémoire navigateur dépassée par cette ROM (essayez DeSmuME 2015 ou .nds non compressé).", 5000);
+        } else if (/sharedarraybuffer/i.test(msg)) {
+          showPlayerToast("Ce cœur exige SharedArrayBuffer (non supporté sur GitHub Pages).", 4500);
+        }
+      };
+      window.addEventListener("error", (ev) => reportPlayerRuntimeError(ev && ev.message));
+      window.addEventListener("unhandledrejection", (ev) => reportPlayerRuntimeError(ev && ev.reason));
 
       const script = document.createElement("script");
       script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
@@ -2818,47 +2869,170 @@
     }
 
     const VALID_ROM_EXTS = new Set(Object.keys(EXT_TO_CORE).concat(["zip", "7z", "iso", "cue", "bin", "chd", "pbp"]));
+    const ROM_CHUNK_SIZE = 16 * 1024 * 1024; // 16 Mo par bloc pour éviter les crashs RAM sur ROMs 512 Mo
 
     function makeDeviceRomId(file, customRelPath) {
       const rel = customRelPath || file.webkitRelativePath || file.name;
       return rel + "::" + file.size;
     }
 
+    async function sniffZipInfo(file) {
+      const result = { core: null, innerName: null, isIso: false };
+      try {
+        const decoder = new TextDecoder("utf-8", { fatal: false });
+        const scanNames = [];
+
+        if (file.size > 0) {
+          const tailStart = Math.max(0, file.size - 65536);
+          const tailBuf = await file.slice(tailStart, file.size).arrayBuffer();
+          const tv = new DataView(tailBuf);
+          const tu = new Uint8Array(tailBuf);
+          for (let i = 0; i <= tu.length - 46; i++) {
+            if (tu[i] === 0x50 && tu[i + 1] === 0x4b && tu[i + 2] === 0x01 && tu[i + 3] === 0x02) {
+              const fnLen = tv.getUint16(i + 28, true);
+              if (fnLen > 0 && fnLen < 512 && i + 46 + fnLen <= tu.length) {
+                scanNames.push(decoder.decode(tu.subarray(i + 46, i + 46 + fnLen)));
+              }
+            }
+          }
+        }
+
+        if (scanNames.length === 0 && file.size > 30) {
+          const headBuf = await file.slice(0, Math.min(file.size, 8192)).arrayBuffer();
+          const hv = new DataView(headBuf);
+          const hu = new Uint8Array(headBuf);
+          if (hu[0] === 0x50 && hu[1] === 0x4b && hu[2] === 0x03 && hu[3] === 0x04) {
+            const fnLen = hv.getUint16(26, true);
+            if (fnLen > 0 && fnLen < 512 && 30 + fnLen <= hu.length) {
+              scanNames.push(decoder.decode(hu.subarray(30, 30 + fnLen)));
+            }
+          }
+        }
+
+        for (const inner of scanNames) {
+          const ext = (inner.split(".").pop() || "").toLowerCase();
+          if (ext === "iso" || ext === "cso") {
+            result.isIso = true;
+            result.innerName = inner;
+          }
+          if (EXT_TO_CORE[ext]) {
+            result.core = EXT_TO_CORE[ext];
+            result.innerName = inner;
+            break;
+          }
+        }
+      } catch (_) {}
+      return result;
+    }
+
+    async function deleteDeviceRom(meta) {
+      if (!meta || !meta.id) return;
+      const count = meta.chunkCount || 1;
+      if (count > 1) {
+        for (let i = 0; i < count; i++) {
+          await idbDeleteRecord("rom_data", meta.id + "::chunk::" + i).catch(() => {});
+        }
+      }
+      await idbDeletePair("rom_meta", "rom_data", meta.id);
+    }
+
     async function saveFileToDeviceLibrary(file, customRelPath) {
       const ext = (file.name.split(".").pop() || "").toLowerCase();
       if (!VALID_ROM_EXTS.has(ext)) return null;
-      const core = detectCoreFromName(file.name) || selectedCore;
+
+      let detectedCore = detectCoreFromName(file.name);
+      let innerName = null;
+      let isIso = (ext === "iso" || ext === "cso");
+      if (ext === "zip") {
+        const info = await sniffZipInfo(file);
+        if (info.core) detectedCore = info.core;
+        if (info.innerName) innerName = info.innerName;
+        if (info.isIso) isIso = true;
+      }
+
+      const core = detectedCore || selectedCore;
       const relPath = customRelPath || file.webkitRelativePath || file.name;
-      const buf = await file.arrayBuffer();
       const id = makeDeviceRomId(file, relPath);
+      const chunkCount = Math.max(1, Math.ceil(file.size / ROM_CHUNK_SIZE));
       const meta = {
         id: id,
         name: file.name,
         relPath: relPath,
         core: core,
         size: file.size,
+        chunkCount: chunkCount,
+        innerName: innerName,
+        isIso: isIso,
         updatedAt: Date.now()
       };
-      await idbPutPair("rom_meta", "rom_data", meta, buf);
+
+      if (chunkCount === 1) {
+        const buf = await file.arrayBuffer();
+        await idbPutPair("rom_meta", "rom_data", meta, buf);
+      } else {
+        const progressEl = document.getElementById("import-progress");
+        for (let i = 0; i < chunkCount; i++) {
+          const start = i * ROM_CHUNK_SIZE;
+          const end = Math.min(file.size, start + ROM_CHUNK_SIZE);
+          if (progressEl && progressEl.style.display !== "none") {
+            const pct = Math.round(((i + 1) / chunkCount) * 100);
+            progressEl.textContent = "Enregistrement par blocs (" + file.name + ") : " + pct + "%";
+          }
+          const chunkBuf = await file.slice(start, end).arrayBuffer();
+          await idbPutRecord("rom_data", { id: id + "::chunk::" + i, buffer: chunkBuf });
+        }
+        await idbPutRecord("rom_meta", meta);
+      }
       return meta;
     }
 
-    async function launchFromDeviceMeta(meta) {
-      const rec = await idbGet("rom_data", meta.id);
-      if (!rec || !rec.buffer) {
-        showError("Jeu introuvable dans la mémoire de l'appareil. Réimportez-le.");
+    async function loadDeviceRomBlob(meta) {
+      const count = meta.chunkCount || 1;
+      if (count <= 1) {
+        const rec = await idbGet("rom_data", meta.id);
+        if (!rec || !rec.buffer) return null;
+        return new Blob([rec.buffer]);
+      }
+      const parts = [];
+      for (let i = 0; i < count; i++) {
+        const rec = await idbGet("rom_data", meta.id + "::chunk::" + i);
+        if (!rec || !rec.buffer) return null;
+        parts.push(new Blob([rec.buffer]));
+      }
+      return new Blob(parts);
+    }
+
+    async function launchFromDeviceMeta(meta, directFile) {
+      if (meta.isIso && (meta.size || 0) > 300 * 1024 * 1024 && meta.core !== "psx" && meta.core !== "segaCD" && meta.core !== "segaSaturn") {
+        showError(
+          "Ce fichier (" + (meta.innerName || meta.name) + ") est une image .iso volumineuse (type PSP) non prise en charge sur GitHub Pages."
+        );
         return;
       }
+
       const core = meta.core || selectedCore;
+      let blob = directFile || null;
+      if (!blob) {
+        blob = await loadDeviceRomBlob(meta);
+      }
+      if (!blob) {
+        showError("Jeu introuvable ou incomplet dans la mémoire. Retirez-le puis réimportez-le.");
+        return;
+      }
       if (core === "chip8_offline") {
-        launchChip8(new Uint8Array(rec.buffer), meta.name);
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        launchChip8(buf, meta.name);
         return;
       }
       if (activeBlobUrl) {
         try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
       }
-      activeBlobUrl = URL.createObjectURL(new Blob([rec.buffer]));
+      activeBlobUrl = URL.createObjectURL(blob);
       launchEmulatorJS(activeBlobUrl, meta.name, core);
+
+      if ((core === "nds" || core === "desmume" || core === "desmume2015") && meta.name.toLowerCase().endsWith(".zip") && (meta.size || 0) > 180 * 1024 * 1024) {
+        showPlayerToast("ROM NDS volumineuse en .zip : si ça coupe sur iPad, utilisez le fichier .nds décompressé.", 4500);
+      }
     }
 
     async function collectEntriesFromDirHandle(dirHandle, prefix) {
@@ -2916,11 +3090,13 @@
 
       for (const item of toImport) {
         imported++;
-        progressEl.textContent = "Nouveaux jeux : " + imported + " / " + toImport.length + " (" + item.file.name + ")";
+        progressEl.textContent = "Mémorisation : " + imported + " / " + toImport.length + " (" + item.file.name + ")";
         try {
           const meta = await saveFileToDeviceLibrary(item.file, item.relPath);
           if (!firstMeta) firstMeta = meta;
-        } catch (_) {}
+        } catch (err) {
+          showError("Impossible d'enregistrer " + item.file.name + " (" + (err && err.message ? err.message : err) + ").");
+        }
       }
 
       if (toImport.length === 0) {
@@ -2938,7 +3114,15 @@
           const singleId = makeDeviceRomId(entries[0].file, entries[0].relPath);
           firstMeta = await idbGet("rom_meta", singleId);
         }
-        if (firstMeta) await launchFromDeviceMeta(firstMeta);
+        if (firstMeta) {
+          await launchFromDeviceMeta(firstMeta, entries[0].file);
+        } else {
+          const fallbackFile = entries[0].file;
+          const fallbackCore = detectCoreFromName(fallbackFile.name) || selectedCore;
+          if (activeBlobUrl) { try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {} }
+          activeBlobUrl = URL.createObjectURL(fallbackFile);
+          launchEmulatorJS(activeBlobUrl, fallbackFile.name, fallbackCore);
+        }
       }
     }
 
@@ -3058,7 +3242,9 @@
         gb:       { label: "Game Boy", c1: "#475569", c2: "#1e293b", accent: "#a3e635", sys: "Nintendo - Game Boy" },
         gba:      { label: "GBA", c1: "#4338ca", c2: "#1e1b4b", accent: "#818cf8", sys: "Nintendo - Game Boy Advance" },
         n64:      { label: "N64", c1: "#1f2937", c2: "#0f172a", accent: "#facc15", sys: "Nintendo - Nintendo 64" },
-        nds:      { label: "NDS", c1: "#1e293b", c2: "#090d16", accent: "#38bdf8", sys: "Nintendo - Nintendo DS" },
+        nds:      { label: "NDS (melonDS)", c1: "#1e293b", c2: "#090d16", accent: "#38bdf8", sys: "Nintendo - Nintendo DS" },
+        desmume:  { label: "NDS (DeSmuME)", c1: "#1e293b", c2: "#090d16", accent: "#38bdf8", sys: "Nintendo - Nintendo DS" },
+        desmume2015: { label: "NDS", c1: "#1e293b", c2: "#090d16", accent: "#38bdf8", sys: "Nintendo - Nintendo DS" },
         vb:       { label: "Virtual Boy", c1: "#7f1d1d", c2: "#1c0909", accent: "#f87171", sys: "Nintendo - Virtual Boy" },
         segaMD:   { label: "Mega Drive", c1: "#18181b", c2: "#09090b", accent: "#ef4444", sys: "Sega - Mega Drive - Genesis" },
         segaMS:   { label: "Master System", c1: "#27272a", c2: "#111113", accent: "#38bdf8", sys: "Sega - Master System - Mark III" },
@@ -3238,13 +3424,30 @@
         heroDiscEl.style.display = "block";
         heroDiscEl.appendChild(buildDiscShell(rom, true));
 
-        const sysTag = document.createElement("span");
-        sysTag.className = "hero-tag";
-        sysTag.textContent = theme.label;
+        const sysSelect = document.createElement("select");
+        sysSelect.className = "hero-tag";
+        sysSelect.setAttribute("aria-label", "Console de ce jeu");
+        CONSOLES.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name;
+          if (c.id === core) opt.selected = true;
+          sysSelect.appendChild(opt);
+        });
+        sysSelect.addEventListener("change", async () => {
+          const nextCore = sysSelect.value;
+          rom.core = nextCore;
+          if (rom.rawMeta) {
+            rom.rawMeta.core = nextCore;
+            try { await idbPutRecord("rom_meta", rom.rawMeta); } catch (_) {}
+          }
+          renderRomFilters();
+          renderRomItems();
+        });
 
         const sizeSpan = document.createElement("span");
         sizeSpan.textContent = formatSizeBytes(rom.sizeBytes);
-        heroMetaEl.append(sysTag, sizeSpan);
+        heroMetaEl.append(sysSelect, sizeSpan);
 
         const gameKey = makeGameSaveKey(rom.name, core);
         if (allSavesSet.has(gameKey)) {
@@ -3271,7 +3474,7 @@
           rmBtn.className = "ghost-btn";
           rmBtn.textContent = "Retirer";
           rmBtn.addEventListener("click", async () => {
-            await idbDeletePair("rom_meta", "rom_data", rom.id);
+            await deleteDeviceRom(rom.rawMeta);
             if (selectedRomId === rom.id) selectedRomId = null;
             loadRomLibrary();
           });
