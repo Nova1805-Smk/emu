@@ -1536,7 +1536,7 @@
       { id: "gba", name: "Game Boy Advance", exts: ".gba .zip" },
       { id: "n64", name: "Nintendo 64", exts: ".n64 .z64 .v64" },
       { id: "nds", name: "Nintendo DS", exts: ".nds .zip" },
-      { id: "3ds", name: "Nintendo 3DS", exts: ".3ds .cci .cxi .cia" },
+      { id: "3ds", name: "Nintendo 3DS", exts: ".3ds .cci .cxi .cia .zip" },
       { id: "vb", name: "Virtual Boy", exts: ".vb .zip" },
       { id: "segaMD", name: "Mega Drive / Genesis", exts: ".md .gen .smd .zip" },
       { id: "segaMS", name: "Master System", exts: ".sms .zip" },
@@ -1623,12 +1623,208 @@
     function detectCoreFromName(filename) {
       const ext = (filename.split(".").pop() || "").toLowerCase();
       if (EXT_TO_CORE[ext]) return EXT_TO_CORE[ext];
+      if (ext === "zip" && /(?:^|[^a-z0-9])3ds(?:[^a-z0-9]|$)/i.test(filename)) {
+        return "3ds";
+      }
       if (ext === "cue" || ext === "bin" || ext === "chd") {
         return DISC_CORES.has(selectedCore) ? selectedCore : "psx";
       }
       if (ext === "iso") {
         return DISC_CORES.has(selectedCore) ? selectedCore : "ps2";
       }
+      return null;
+    }
+
+    // --- Lecture & décompression ZIP intégrée (pour les ROMs 3DS en .zip sans avoir à dézipper) ---
+    const ZIP_3DS_EXTS = new Set(["3ds", "cci", "cxi", "cia", "3dsx"]);
+
+    function readUint64LE(dv, offset) {
+      return dv.getUint32(offset, true) + dv.getUint32(offset + 4, true) * 4294967296;
+    }
+
+    async function isZipBlob(blob) {
+      if (!blob || blob.size < 4) return false;
+      try {
+        const hdr = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+        return hdr[0] === 0x50 && hdr[1] === 0x4b && (hdr[2] === 0x03 || hdr[2] === 0x05);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function parseZipEntries(blob) {
+      if (!blob || blob.size < 22) return [];
+      const decoder = new TextDecoder("utf-8", { fatal: false });
+      const tailLen = Math.min(blob.size, 65557);
+      const tailStart = blob.size - tailLen;
+      const tailBuf = await blob.slice(tailStart).arrayBuffer();
+      const tailDv = new DataView(tailBuf);
+
+      let eocdPos = -1;
+      for (let i = tailLen - 22; i >= 0; i--) {
+        if (tailDv.getUint32(i, true) === 0x06054b50) {
+          eocdPos = i;
+          break;
+        }
+      }
+
+      if (eocdPos >= 0) {
+        let cdSize = tailDv.getUint32(eocdPos + 12, true);
+        let cdOffset = tailDv.getUint32(eocdPos + 16, true);
+
+        // Support ZIP64 pour les grosses ROMs 3DS
+        if ((cdSize === 0xffffffff || cdOffset === 0xffffffff) && eocdPos >= 20) {
+          const locPos = eocdPos - 20;
+          if (tailDv.getUint32(locPos, true) === 0x07064b50) {
+            const z64Off = readUint64LE(tailDv, locPos + 8);
+            if (z64Off >= 0 && z64Off + 56 <= blob.size) {
+              const z64Dv = new DataView(await blob.slice(z64Off, z64Off + 56).arrayBuffer());
+              if (z64Dv.getUint32(0, true) === 0x06064b50) {
+                cdSize = readUint64LE(z64Dv, 40);
+                cdOffset = readUint64LE(z64Dv, 48);
+              }
+            }
+          }
+        }
+
+        if (cdSize > 0 && cdOffset >= 0 && cdOffset + cdSize <= blob.size && cdSize <= 64 * 1024 * 1024) {
+          const cdBuf = await blob.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+          const cdBytes = new Uint8Array(cdBuf);
+          const cdDv = new DataView(cdBuf);
+          const entries = [];
+          let off = 0;
+
+          while (off + 46 <= cdBytes.length) {
+            if (cdDv.getUint32(off, true) !== 0x02014b50) break;
+            const method = cdDv.getUint16(off + 10, true);
+            let compSize = cdDv.getUint32(off + 20, true);
+            let uncompSize = cdDv.getUint32(off + 24, true);
+            const nameLen = cdDv.getUint16(off + 28, true);
+            const extraLen = cdDv.getUint16(off + 30, true);
+            const commentLen = cdDv.getUint16(off + 32, true);
+            let localHeaderOffset = cdDv.getUint32(off + 42, true);
+
+            const nameStart = off + 46;
+            const name = decoder.decode(cdBytes.subarray(nameStart, nameStart + nameLen));
+
+            if (extraLen > 0 && (compSize === 0xffffffff || uncompSize === 0xffffffff || localHeaderOffset === 0xffffffff)) {
+              let exPos = nameStart + nameLen;
+              const exEnd = Math.min(exPos + extraLen, cdBytes.length);
+              while (exPos + 4 <= exEnd) {
+                const tag = cdDv.getUint16(exPos, true);
+                const sz = cdDv.getUint16(exPos + 2, true);
+                exPos += 4;
+                if (tag === 0x0001) {
+                  let p = exPos;
+                  if (uncompSize === 0xffffffff && p + 8 <= exEnd) { uncompSize = readUint64LE(cdDv, p); p += 8; }
+                  if (compSize === 0xffffffff && p + 8 <= exEnd) { compSize = readUint64LE(cdDv, p); p += 8; }
+                  if (localHeaderOffset === 0xffffffff && p + 8 <= exEnd) { localHeaderOffset = readUint64LE(cdDv, p); p += 8; }
+                  break;
+                }
+                exPos += sz;
+              }
+            }
+
+            if (name && !name.endsWith("/") && !name.startsWith("__MACOSX/") && !name.includes("/._")) {
+              entries.push({ name, method, compSize, uncompSize, localHeaderOffset });
+            }
+            off = nameStart + nameLen + extraLen + commentLen;
+          }
+          if (entries.length > 0) return entries;
+        }
+      }
+
+      // Repli : lecture du premier en-tête local si le répertoire central n'est pas trouvé
+      const headBuf = await blob.slice(0, Math.min(blob.size, 4096)).arrayBuffer();
+      const headDv = new DataView(headBuf);
+      if (headBuf.byteLength >= 30 && headDv.getUint32(0, true) === 0x04034b50) {
+        const method = headDv.getUint16(8, true);
+        const compSize = headDv.getUint32(18, true);
+        const uncompSize = headDv.getUint32(22, true);
+        const nameLen = headDv.getUint16(26, true);
+        if (30 + nameLen <= headBuf.byteLength) {
+          const name = decoder.decode(new Uint8Array(headBuf, 30, nameLen));
+          if (name && !name.endsWith("/")) {
+            return [{ name, method, compSize, uncompSize, localHeaderOffset: 0 }];
+          }
+        }
+      }
+      return [];
+    }
+
+    async function detectCoreFromZipBlob(blob) {
+      try {
+        const entries = await parseZipEntries(blob);
+        if (!entries.length) return null;
+        // Priorité aux ROMs 3DS dans les .zip
+        for (const e of entries) {
+          const ext = (e.name.split(".").pop() || "").toLowerCase();
+          if (ZIP_3DS_EXTS.has(ext)) return "3ds";
+        }
+        // Autres consoles non ambiguës (on ignore .bin seul pour ne pas confondre avec l'Arcade MAME/FBNeo)
+        for (const e of entries) {
+          const ext = (e.name.split(".").pop() || "").toLowerCase();
+          if (EXT_TO_CORE[ext]) return EXT_TO_CORE[ext];
+        }
+        for (const e of entries) {
+          const ext = (e.name.split(".").pop() || "").toLowerCase();
+          if (ext === "cue" || ext === "chd") return DISC_CORES.has(selectedCore) ? selectedCore : "psx";
+          if (ext === "iso") return DISC_CORES.has(selectedCore) ? selectedCore : "ps2";
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function extract3dsRomFromZipBlob(zipBlob, fallbackName) {
+      const entries = await parseZipEntries(zipBlob);
+      if (!entries.length) return null;
+
+      let chosen = null;
+      for (const e of entries) {
+        const ext = (e.name.split(".").pop() || "").toLowerCase();
+        if (ZIP_3DS_EXTS.has(ext)) {
+          if (!chosen || (e.uncompSize || e.compSize) > (chosen.uncompSize || chosen.compSize)) {
+            chosen = e;
+          }
+        }
+      }
+      if (!chosen) {
+        const ignoreExts = new Set(["txt", "nfo", "url", "png", "jpg", "jpeg", "md", "pdf", "html"]);
+        for (const e of entries) {
+          const ext = (e.name.split(".").pop() || "").toLowerCase();
+          if (ignoreExts.has(ext)) continue;
+          if (!chosen || (e.uncompSize || e.compSize) > (chosen.uncompSize || chosen.compSize)) {
+            chosen = e;
+          }
+        }
+      }
+      if (!chosen || chosen.compSize <= 0) return null;
+
+      const lfhBuf = await zipBlob.slice(chosen.localHeaderOffset, chosen.localHeaderOffset + 30).arrayBuffer();
+      if (lfhBuf.byteLength < 30) return null;
+      const lfhDv = new DataView(lfhBuf);
+      if (lfhDv.getUint32(0, true) !== 0x04034b50) return null;
+
+      const nameLen = lfhDv.getUint16(26, true);
+      const extraLen = lfhDv.getUint16(28, true);
+      const dataStart = chosen.localHeaderOffset + 30 + nameLen + extraLen;
+      if (dataStart + chosen.compSize > zipBlob.size) return null;
+
+      const compSlice = zipBlob.slice(dataStart, dataStart + chosen.compSize);
+      const baseName = chosen.name.split("/").pop() || fallbackName;
+
+      // Méthode 0 (Store / non compressé) : découpe directe instantanée sans copier en RAM
+      if (chosen.method === 0) {
+        return { blob: compSlice, name: baseName };
+      }
+
+      // Méthode 8 (Deflate) : décompression native Safari / Chrome via DecompressionStream
+      if (chosen.method === 8 && typeof DecompressionStream !== "undefined" && typeof compSlice.stream === "function") {
+        const ds = new DecompressionStream("deflate-raw");
+        const outBlob = await new Response(compSlice.stream().pipeThrough(ds)).blob();
+        return { blob: outBlob, name: baseName };
+      }
+
       return null;
     }
 
@@ -3062,7 +3258,11 @@
     async function saveFileToDeviceLibrary(file, customRelPath) {
       const ext = (file.name.split(".").pop() || "").toLowerCase();
       if (!VALID_ROM_EXTS.has(ext)) return null;
-      const core = detectCoreFromName(file.name) || selectedCore;
+      let core = detectCoreFromName(file.name);
+      if (!core && ext === "zip") {
+        core = await detectCoreFromZipBlob(file);
+      }
+      if (!core) core = selectedCore;
       const relPath = customRelPath || file.webkitRelativePath || file.name;
       const id = makeDeviceRomId(file, relPath);
       const meta = {
@@ -3107,11 +3307,35 @@
         launchChip8(bytes, meta.name);
         return;
       }
+      let launchBlob = blob || new Blob([rawBuffer]);
+      let launchName = meta.name;
+
+      // Décompression automatique en arrière-plan pour les ROMs 3DS en .zip
+      if (core === "3ds" && (meta.name.toLowerCase().endsWith(".zip") || await isZipBlob(launchBlob))) {
+        enterPlayingMode();
+        document.getElementById("playing-title").textContent = meta.name + " [3ds]";
+        document.getElementById("chip8-view").style.display = "none";
+        document.getElementById("game").style.display = "block";
+        showPlayerToast("Décompression du .zip 3DS en cours...", 60000);
+        try {
+          const extracted = await extract3dsRomFromZipBlob(launchBlob, meta.name);
+          if (extracted && extracted.blob && extracted.blob.size > 0) {
+            launchBlob = extracted.blob;
+            launchName = extracted.name;
+            showPlayerToast("ROM 3DS extraite : " + launchName, 2400);
+          } else {
+            showPlayerToast("Archive ZIP non décompressée, lancement direct...", 2600);
+          }
+        } catch (_) {
+          showPlayerToast("Décompression ZIP impossible sur cet appareil, lancement direct...", 3000);
+        }
+      }
+
       if (activeBlobUrl) {
         try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
       }
-      activeBlobUrl = URL.createObjectURL(blob || new Blob([rawBuffer]));
-      launchEmulatorJS(activeBlobUrl, meta.name, core);
+      activeBlobUrl = URL.createObjectURL(launchBlob);
+      launchEmulatorJS(activeBlobUrl, launchName, core);
     }
 
     async function collectEntriesFromDirHandle(dirHandle, prefix) {
@@ -3141,18 +3365,29 @@
       statusBox.style.display = "none";
       await requestPersistentStorage();
 
-      let existingIds = new Set(Array.from(sessionRoms.keys()));
+      const existingMap = new Map();
+      sessionRoms.forEach((v, k) => existingMap.set(k, v.meta));
       try {
         const metas = await idbGetAll("rom_meta");
-        metas.forEach((m) => existingIds.add(m.id));
+        metas.forEach((m) => existingMap.set(m.id, m));
       } catch (_) {}
 
       const toImport = [];
       let skipped = 0;
       for (const item of entries) {
         const id = makeDeviceRomId(item.file, item.relPath);
-        if (existingIds.has(id)) {
+        if (existingMap.has(id)) {
           skipped++;
+          const existingMeta = existingMap.get(id);
+          if (existingMeta && item.file.name.toLowerCase().endsWith(".zip") && existingMeta.core !== "3ds") {
+            try {
+              const detected = await detectCoreFromZipBlob(item.file);
+              if (detected === "3ds") {
+                existingMeta.core = "3ds";
+                if (!sessionRoms.has(id)) await idbUpdateRomMeta(existingMeta);
+              }
+            } catch (_) {}
+          }
         } else {
           toImport.push(item);
         }
@@ -3449,6 +3684,26 @@
           const resp = await fetch(rom.url);
           const buf = new Uint8Array(await resp.arrayBuffer());
           launchChip8(buf, rom.name);
+        } else if (core === "3ds" && rom.name.toLowerCase().endsWith(".zip")) {
+          enterPlayingMode();
+          document.getElementById("playing-title").textContent = rom.name + " [3ds]";
+          document.getElementById("chip8-view").style.display = "none";
+          document.getElementById("game").style.display = "block";
+          showPlayerToast("Décompression du .zip 3DS en cours...", 60000);
+          try {
+            const zipBlob = await fetch(rom.url).then((r) => r.blob());
+            const extracted = await extract3dsRomFromZipBlob(zipBlob, rom.name);
+            if (extracted && extracted.blob && extracted.blob.size > 0) {
+              if (activeBlobUrl) {
+                try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
+              }
+              activeBlobUrl = URL.createObjectURL(extracted.blob);
+              showPlayerToast("ROM 3DS extraite : " + extracted.name, 2400);
+              launchEmulatorJS(activeBlobUrl, extracted.name, "3ds");
+              return;
+            }
+          } catch (_) {}
+          launchEmulatorJS(rom.url, rom.name, core);
         } else {
           launchEmulatorJS(rom.url, rom.name, core);
         }
