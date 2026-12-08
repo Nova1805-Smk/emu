@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="RetroPad" />
   <link rel="manifest" href="manifest.json" />
   <title>RetroPad — Émulateur multiconsoles iPad</title>
+  <script src="coi-serviceworker.js"></script>
   <style>
     :root {
       --bg: #0b1024;
@@ -1361,7 +1362,7 @@
     <div id="status-box"></div>
 
     <section id="hero-stage" class="hero-stage">
-      <img id="hero-bg-img" class="hero-bg-img" alt="" />
+      <img id="hero-bg-img" class="hero-bg-img" alt="" crossorigin="anonymous" />
       <div class="hero-scrim"></div>
       <div class="hero-content">
         <div id="hero-disc" class="hero-disc"></div>
@@ -1536,7 +1537,7 @@
       { id: "gba", name: "Game Boy Advance", exts: ".gba .zip" },
       { id: "n64", name: "Nintendo 64", exts: ".n64 .z64 .v64" },
       { id: "nds", name: "Nintendo DS", exts: ".nds .zip" },
-      { id: "3ds", name: "Nintendo 3DS", exts: ".3ds .cci .cxi .cia .zip" },
+      { id: "3ds", name: "Nintendo 3DS", exts: ".3ds .cci .zcci .cxi .cia .zip" },
       { id: "vb", name: "Virtual Boy", exts: ".vb .zip" },
       { id: "segaMD", name: "Mega Drive / Genesis", exts: ".md .gen .smd .zip" },
       { id: "segaMS", name: "Master System", exts: ".sms .zip" },
@@ -1569,7 +1570,7 @@
       gba: "gba",
       n64: "n64", z64: "n64", v64: "n64",
       nds: "nds",
-      "3ds": "3ds", cci: "3ds", cxi: "3ds", cia: "3ds", "3dsx": "3ds",
+      "3ds": "3ds", cci: "3ds", zcci: "3ds", cxi: "3ds", zcxi: "3ds", cia: "3ds", "3dsx": "3ds", z3dsx: "3ds",
       vb: "vb",
       md: "segaMD", gen: "segaMD", smd: "segaMD",
       sms: "segaMS",
@@ -1636,7 +1637,7 @@
     }
 
     // --- Lecture & décompression ZIP intégrée (pour les ROMs 3DS en .zip sans avoir à dézipper) ---
-    const ZIP_3DS_EXTS = new Set(["3ds", "cci", "cxi", "cia", "3dsx"]);
+    const ZIP_3DS_EXTS = new Set(["3ds", "cci", "zcci", "cxi", "zcxi", "cia", "3dsx", "z3dsx"]);
 
     function readUint64LE(dv, offset) {
       return dv.getUint32(offset, true) + dv.getUint32(offset + 4, true) * 4294967296;
@@ -2912,13 +2913,23 @@
         }
       }, 60000);
 
-      // 3DS et PS1 passent directement dans EmulatorJS comme GBA / NDS / N64
-      const ejsCore = core === "3ds" ? "citra" : core;
+      // 3DS utilise le cœur officiel Azahar ("3ds") qui nécessite SharedArrayBuffer + extension .cci
+      let finalGameUrl = gameUrl;
+      let finalGameName = gameName;
+      if (core === "3ds") {
+        if (/\.3ds$/i.test(finalGameName)) {
+          finalGameName = finalGameName.replace(/\.3ds$/i, ".cci");
+        }
+        if (typeof SharedArrayBuffer === "undefined") {
+          showPlayerToast("3DS (Azahar) requiert coi-serviceworker.js à côté de index.html (rechargez la page).", 5000);
+        }
+      }
 
       window.EJS_player = "#game";
-      window.EJS_core = ejsCore;
-      window.EJS_gameUrl = gameUrl;
-      window.EJS_gameName = gameName;
+      window.EJS_core = core;
+      window.EJS_gameUrl = finalGameUrl;
+      window.EJS_gameName = finalGameName;
+      window.EJS_threads = (core === "3ds") && (typeof SharedArrayBuffer !== "undefined");
       window.EJS_language = "fr";
       window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
       window.EJS_startOnLoaded = true;
@@ -3245,7 +3256,7 @@
 
     const VALID_ROM_EXTS = new Set(Object.keys(EXT_TO_CORE).concat([
       "zip", "7z", "iso", "cue", "bin", "chd", "pbp", "cso",
-      "wbfs", "rvz", "gcm", "wad", "gcz", "wia", "3ds", "cci", "cxi", "cia", "3dsx"
+      "wbfs", "rvz", "gcm", "wad", "gcz", "wia", "3ds", "cci", "zcci", "cxi", "zcxi", "cia", "3dsx", "z3dsx"
     ]));
 
     const LARGE_ROM_THRESHOLD = 150 * 1024 * 1024;
@@ -3333,9 +3344,19 @@
 
       if (activeBlobUrl) {
         try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
+        activeBlobUrl = null;
       }
-      activeBlobUrl = URL.createObjectURL(launchBlob);
-      launchEmulatorJS(activeBlobUrl, launchName, core);
+      if (core === "3ds") {
+        const azaharName = /\.3ds$/i.test(launchName) ? launchName.replace(/\.3ds$/i, ".cci") : launchName;
+        const romFile = (typeof File !== "undefined")
+          ? new File([launchBlob], azaharName, { type: "application/octet-stream" })
+          : URL.createObjectURL(launchBlob);
+        if (typeof romFile === "string") activeBlobUrl = romFile;
+        launchEmulatorJS(romFile, azaharName, core);
+      } else {
+        activeBlobUrl = URL.createObjectURL(launchBlob);
+        launchEmulatorJS(activeBlobUrl, launchName, core);
+      }
     }
 
     async function collectEntriesFromDirHandle(dirHandle, prefix) {
@@ -3662,6 +3683,7 @@
 
         const artImg = document.createElement("img");
         artImg.className = "disc-art";
+        artImg.crossOrigin = "anonymous";
         artImg.loading = "lazy";
         artImg.alt = titleText;
 
@@ -3696,10 +3718,15 @@
             if (extracted && extracted.blob && extracted.blob.size > 0) {
               if (activeBlobUrl) {
                 try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
+                activeBlobUrl = null;
               }
-              activeBlobUrl = URL.createObjectURL(extracted.blob);
-              showPlayerToast("ROM 3DS extraite : " + extracted.name, 2400);
-              launchEmulatorJS(activeBlobUrl, extracted.name, "3ds");
+              const azaharName = /\.3ds$/i.test(extracted.name) ? extracted.name.replace(/\.3ds$/i, ".cci") : extracted.name;
+              const romFile = (typeof File !== "undefined")
+                ? new File([extracted.blob], azaharName, { type: "application/octet-stream" })
+                : URL.createObjectURL(extracted.blob);
+              if (typeof romFile === "string") activeBlobUrl = romFile;
+              showPlayerToast("ROM 3DS extraite : " + azaharName, 2400);
+              launchEmulatorJS(romFile, azaharName, "3ds");
               return;
             }
           } catch (_) {}
